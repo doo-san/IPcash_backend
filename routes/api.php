@@ -83,10 +83,10 @@ Route::middleware(['auth:sanctum', 'account.notBlocked', 'maintenance'])->group(
 
     Route::prefix('transfers')->middleware('feature:transfer')->group(function () {
         Route::post('quote', [TransferController::class, 'quote']);
-        Route::post('p2p', [TransferController::class, 'sendP2p'])->middleware('idempotency');
+        Route::post('p2p', [TransferController::class, 'sendP2p'])->middleware(['kyc.verified', 'idempotency']);
     });
 
-    Route::middleware('idempotency')->group(function () {
+    Route::middleware(['kyc.verified', 'idempotency'])->group(function () {
         Route::middleware('feature:cashio')->group(function () {
             Route::post('cashin', [CashioController::class, 'cashin']);
             Route::post('cashin/card', [CashioController::class, 'cashinCard']);
@@ -112,17 +112,17 @@ Route::middleware(['auth:sanctum', 'account.notBlocked', 'maintenance'])->group(
         Route::get('ephemeral-card', [CardController::class, 'getEphemeralCard']);
         Route::delete('ephemeral-card', [CardController::class, 'destroyEphemeralCard']);
         Route::post('ephemeral-card/recharge', [CardController::class, 'rechargeEphemeralCard'])
-            ->middleware('idempotency');
+            ->middleware(['kyc.verified', 'idempotency']);
         Route::post('ephemeral-card/transfer-out', [CardController::class, 'transferOutEphemeralCard'])
-            ->middleware('idempotency');
-        Route::delete('{id}', [CardController::class, 'destroy'])->middleware('idempotency');
+            ->middleware(['kyc.verified', 'idempotency']);
+        Route::delete('{id}', [CardController::class, 'destroy'])->middleware(['kyc.verified', 'idempotency']);
         Route::post('{id}/freeze', [CardController::class, 'freeze']);
         Route::post('{id}/unfreeze', [CardController::class, 'unfreeze']);
         Route::post('{id}/reveal', [CardController::class, 'reveal']);
         Route::post('{id}/ephemeral-card', [CardController::class, 'generateEphemeralCard'])
-            ->middleware('idempotency');
-        Route::post('{id}/recharge', [CardController::class, 'recharge'])->middleware('idempotency');
-        Route::post('{id}/transfer-out', [CardController::class, 'transferOut'])->middleware('idempotency');
+            ->middleware(['kyc.verified', 'idempotency']);
+        Route::post('{id}/recharge', [CardController::class, 'recharge'])->middleware(['kyc.verified', 'idempotency']);
+        Route::post('{id}/transfer-out', [CardController::class, 'transferOut'])->middleware(['kyc.verified', 'idempotency']);
         Route::get('{id}/transactions', [CardController::class, 'transactions']);
     });
 
@@ -131,8 +131,8 @@ Route::middleware(['auth:sanctum', 'account.notBlocked', 'maintenance'])->group(
         Route::post('/', [PocketController::class, 'store']);
         Route::patch('{id}', [PocketController::class, 'update']);
         Route::delete('{id}', [PocketController::class, 'destroy']);
-        Route::post('{id}/transfer-in', [PocketController::class, 'transferIn'])->middleware('idempotency');
-        Route::post('{id}/transfer-out', [PocketController::class, 'transferOut'])->middleware('idempotency');
+        Route::post('{id}/transfer-in', [PocketController::class, 'transferIn'])->middleware(['kyc.verified', 'idempotency']);
+        Route::post('{id}/transfer-out', [PocketController::class, 'transferOut'])->middleware(['kyc.verified', 'idempotency']);
         Route::post('{id}/lock', [PocketController::class, 'lock']);
         Route::post('{id}/unlock', [PocketController::class, 'unlock']);
         Route::get('{id}/transactions', [PocketController::class, 'transactions']);
@@ -145,12 +145,12 @@ Route::middleware(['auth:sanctum', 'account.notBlocked', 'maintenance'])->group(
 
     Route::prefix('credit')->middleware('feature:credit')->group(function () {
         Route::get('operators', [CreditController::class, 'operators']);
-        Route::post('purchase', [CreditController::class, 'purchase'])->middleware('idempotency');
+        Route::post('purchase', [CreditController::class, 'purchase'])->middleware(['kyc.verified', 'idempotency']);
     });
 
     Route::prefix('insurance')->middleware('feature:insurance')->group(function () {
         Route::get('plans', [InsuranceController::class, 'plans']);
-        Route::post('purchase', [InsuranceController::class, 'purchase'])->middleware('idempotency');
+        Route::post('purchase', [InsuranceController::class, 'purchase'])->middleware(['kyc.verified', 'idempotency']);
     });
 
     // Hors `feature:insurance` : fermer les nouvelles souscriptions ne doit
@@ -163,17 +163,17 @@ Route::middleware(['auth:sanctum', 'account.notBlocked', 'maintenance'])->group(
 
     Route::prefix('esim')->middleware('feature:esim')->group(function () {
         Route::get('plans', [EsimController::class, 'plans']);
-        Route::post('activate', [EsimController::class, 'activate'])->middleware('idempotency');
+        Route::post('activate', [EsimController::class, 'activate'])->middleware(['kyc.verified', 'idempotency']);
     });
 
     Route::prefix('payments')->middleware('feature:payment')->group(function () {
         Route::post('merchants/resolve', [PaymentController::class, 'resolveMerchant']);
-        Route::post('merchants/pay', [PaymentController::class, 'payMerchant'])->middleware('idempotency');
+        Route::post('merchants/pay', [PaymentController::class, 'payMerchant'])->middleware(['kyc.verified', 'idempotency']);
         Route::post('qr/decode', [PaymentController::class, 'decodeQr']);
-        Route::post('qr/confirm', [PaymentController::class, 'confirmQrPayment'])->middleware('idempotency');
+        Route::post('qr/confirm', [PaymentController::class, 'confirmQrPayment'])->middleware(['kyc.verified', 'idempotency']);
         Route::get('bills/providers', [PaymentController::class, 'billProviders']);
         Route::get('bills/{provider}/plans', [PaymentController::class, 'billPlans']);
-        Route::post('bills/pay', [PaymentController::class, 'payBill'])->middleware('idempotency');
+        Route::post('bills/pay', [PaymentController::class, 'payBill'])->middleware(['kyc.verified', 'idempotency']);
         Route::get('bills/{provider}/accounts', [PaymentController::class, 'getBillAccounts']);
         Route::post('bills/{provider}/accounts', [PaymentController::class, 'addBillAccount']);
         Route::post('bills/{provider}/invoice', [PaymentController::class, 'lookupBillInvoice']);

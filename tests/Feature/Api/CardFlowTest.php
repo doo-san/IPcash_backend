@@ -18,6 +18,7 @@ class CardFlowTest extends TestCase
         $account = Account::create(['phone_number' => '+2217712'.random_int(10000, 99999)]);
         $account->pin_hash = bcrypt('123456');
         $account->balance_xof = $balance;
+        $account->kyc_status = 'verified';
         $account->save();
 
         return $account;

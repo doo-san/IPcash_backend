@@ -27,6 +27,7 @@ class CashioFlowTest extends TestCase
         $account = Account::create(['phone_number' => $phone]);
         $account->pin_hash = bcrypt('123456');
         $account->balance_xof = $balance;
+        $account->kyc_status = 'verified';
         $account->save();
 
         return $account;

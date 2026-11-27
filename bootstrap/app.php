@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureAccountIsNotBlocked;
 use App\Http\Middleware\EnsureFeatureEnabled;
 use App\Http\Middleware\EnsureIdempotencyKey;
+use App\Http\Middleware\EnsureKycVerified;
 use App\Http\Middleware\EnsureNotInMaintenance;
 use App\Http\Middleware\EnsureValidSessionToken;
 use Illuminate\Console\Scheduling\Schedule;
@@ -37,6 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'session.token' => EnsureValidSessionToken::class,
             'idempotency' => EnsureIdempotencyKey::class,
+            'kyc.verified' => EnsureKycVerified::class,
             'account.notBlocked' => EnsureAccountIsNotBlocked::class,
             'feature' => EnsureFeatureEnabled::class,
             'maintenance' => EnsureNotInMaintenance::class,
@@ -45,6 +47,17 @@ return Application::configure(basePath: dirname(__DIR__))
         // Limiteur `api` défini dans AppServiceProvider (120/min par compte
         // ou par IP) ; les webhooks en sont exclus dans routes/api.php.
         $middleware->throttleApi();
+
+        // Derrière le proxy de l'hébergeur, sans quoi toutes les requêtes
+        // semblent venir de son adresse : les limites par IP (codes OTP…)
+        // seraient partagées par tous les clients et les URL signées
+        // seraient générées en http. TRUSTED_PROXIES=* quand l'application
+        // n'est joignable qu'à travers ce proxy, sinon la liste de ses IP.
+        if ($trustedProxies = env('TRUSTED_PROXIES')) {
+            $middleware->trustProxies(
+                at: $trustedProxies === '*' ? '*' : array_map('trim', explode(',', $trustedProxies)),
+            );
+        }
 
         // Aucune route nommée `login` n'existe (seule
         // `filament.admin.auth.login` existe, gérée par son propre panel) —

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\LegalPageResource\Pages;
+use App\Filament\Support\FrenchResourceLabels;
 use App\Models\LegalPage;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -19,6 +20,8 @@ use Illuminate\Support\Str;
 // légales...) sans changement de code.
 class LegalPageResource extends Resource
 {
+    use FrenchResourceLabels;
+
     protected static ?string $model = LegalPage::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-document-text';
@@ -26,6 +29,10 @@ class LegalPageResource extends Resource
     protected static ?string $navigationLabel = 'Pages légales';
 
     protected static ?string $navigationGroup = 'Site public';
+
+    protected static ?string $modelLabel = 'page légale';
+
+    protected static ?string $pluralModelLabel = 'pages légales';
 
     protected static ?int $navigationSort = 50;
 
@@ -65,11 +72,9 @@ class LegalPageResource extends Resource
                 Tables\Actions\EditAction::make()->modalWidth(MaxWidth::FourExtraLarge),
                 Tables\Actions\DeleteAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
-                ]),
-            ]);
+            // Pas de suppression groupée : ces réglages fixent des prix, des
+            // taux ou des textes légaux ; on les retire un par un.
+            ->bulkActions([]);
     }
 
     public static function getPages(): array

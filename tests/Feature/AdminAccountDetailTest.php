@@ -84,7 +84,7 @@ class AdminAccountDetailTest extends TestCase
         // Texte affiché seulement : les attributs Livewire (UUID, sommes de
         // contrôle) contiennent parfois « 987 » par hasard.
         $text = strip_tags($response->html());
-        $this->assertStringContainsString('7 500', $text);
+        $this->assertStringContainsString("7\u{202F}500", $text);
         $this->assertStringContainsString('06/2027', $text);
         $this->assertDoesNotMatchRegularExpression('/\b4111111111111111\b/', $text);
         $this->assertDoesNotMatchRegularExpression('/\b987\b/', $text);

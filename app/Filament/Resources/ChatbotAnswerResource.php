@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\ChatbotAnswerResource\Pages;
+use App\Filament\Support\FrenchResourceLabels;
 use App\Models\ChatbotAnswer;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -15,13 +16,21 @@ use Filament\Tables\Table;
 // quand un des mots-clés apparaît dans le message du client.
 class ChatbotAnswerResource extends Resource
 {
+    use FrenchResourceLabels;
+
     protected static ?string $model = ChatbotAnswer::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-cpu-chip';
 
-    protected static ?string $navigationLabel = 'Chatbot support';
+    protected static ?string $navigationLabel = 'Réponses du chatbot';
 
-    protected static ?string $navigationGroup = 'Contenu';
+    protected static ?string $navigationGroup = 'Support';
+
+    protected static ?string $modelLabel = 'réponse du chatbot';
+
+    protected static ?string $pluralModelLabel = 'réponses du chatbot';
+
+    protected static ?int $navigationSort = 30;
 
     public static function form(Form $form): Form
     {

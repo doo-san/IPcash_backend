@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\AccountResource\Widgets;
 
 use App\Filament\Resources\AccountResource;
+use App\Filament\Support\Xof;
 use App\Models\Account;
 use App\Services\Accounts\AccountClosureBlockedException;
 use App\Services\Accounts\AccountClosureService;
@@ -37,24 +38,42 @@ class AccountActionsWidget extends Widget implements HasActions, HasForms
 
     // Déplafonnement : seul un super_admin accorde ou refuse le palier demandé
     // par le client, ou change le palier directement (après un contrôle
-    // complémentaire hors application, par exemple).
+    // complémentaire hors application, par exemple). Toute décision exige un
+    // motif, inscrit au journal d'audit avec le palier avant/après.
     public function approveLimitUpgradeAction(): Action
     {
         return Action::make('approveLimitUpgrade')
             ->label('Accorder le déplafonnement')
             ->icon('heroicon-o-arrow-trending-up')
-            ->color('success')
+            ->color('primary')
             ->visible(fn () => auth()->user()->isSuperAdmin() && $this->record->limit_upgrade_requested_tier !== null)
             ->requiresConfirmation()
-            ->modalDescription(fn () => 'Le plafond passera à '.number_format(
-                AccountLimits::tiers()[$this->record->limit_upgrade_requested_tier] ?? 0, 0, ',', ' ',
-            ).' F.')
-            ->action(function () {
+            ->modalHeading('Accorder le déplafonnement')
+            ->modalDescription(fn () => sprintf(
+                'Le plafond de %s passera du palier %d (%s) au palier %d (%s). Vérifiez l\'identité et l\'origine des fonds avant d\'accorder.',
+                $this->clientName(),
+                $this->record->limit_tier,
+                Xof::format(AccountLimits::tiers()[$this->record->limit_tier] ?? 0),
+                $this->record->limit_upgrade_requested_tier,
+                Xof::format(AccountLimits::tiers()[$this->record->limit_upgrade_requested_tier] ?? 0),
+            ))
+            ->form([
+                Forms\Components\Textarea::make('reason')
+                    ->label('Motif (obligatoire)')
+                    ->placeholder('Ex. : justificatif de revenus vérifié par téléphone')
+                    ->required(),
+            ])
+            ->modalSubmitActionLabel('Accorder')
+            ->action(function (array $data) {
+                $from = $this->record->limit_tier;
+                $to = $this->record->limit_upgrade_requested_tier;
                 $this->record->forceFill([
-                    'limit_tier' => $this->record->limit_upgrade_requested_tier,
+                    'limit_tier' => $to,
                     'limit_upgrade_requested_tier' => null,
                     'limit_upgrade_requested_at' => null,
-                ])->save();
+                ]);
+                $this->record->auditDescription = "Déplafonnement accordé : palier {$from} → {$to}. Motif : {$data['reason']}";
+                $this->record->save();
 
                 Notification::make()->title('Plafond relevé')->success()->send();
             });
@@ -63,16 +82,28 @@ class AccountActionsWidget extends Widget implements HasActions, HasForms
     public function rejectLimitUpgradeAction(): Action
     {
         return Action::make('rejectLimitUpgrade')
-            ->label('Refuser le déplafonnement')
+            ->label('Refuser')
             ->icon('heroicon-o-x-mark')
             ->color('gray')
+            ->outlined()
             ->visible(fn () => auth()->user()->isSuperAdmin() && $this->record->limit_upgrade_requested_tier !== null)
             ->requiresConfirmation()
-            ->action(function () {
+            ->modalHeading('Refuser le déplafonnement')
+            ->modalDescription(fn () => "Le client garde le palier {$this->record->limit_tier} et pourra refaire une demande depuis l'app.")
+            ->form([
+                Forms\Components\Textarea::make('reason')
+                    ->label('Motif (obligatoire)')
+                    ->required(),
+            ])
+            ->modalSubmitActionLabel('Refuser')
+            ->action(function (array $data) {
+                $requested = $this->record->limit_upgrade_requested_tier;
                 $this->record->forceFill([
                     'limit_upgrade_requested_tier' => null,
                     'limit_upgrade_requested_at' => null,
-                ])->save();
+                ]);
+                $this->record->auditDescription = "Déplafonnement refusé (palier {$requested} demandé). Motif : {$data['reason']}";
+                $this->record->save();
 
                 Notification::make()->title('Demande de déplafonnement refusée')->success()->send();
             });
@@ -84,25 +115,72 @@ class AccountActionsWidget extends Widget implements HasActions, HasForms
             ->label('Changer le palier')
             ->icon('heroicon-o-adjustments-vertical')
             ->color('gray')
+            ->outlined()
             ->visible(fn () => auth()->user()->isSuperAdmin())
+            ->requiresConfirmation()
+            ->modalHeading('Changer le palier')
+            ->modalDescription(fn () => sprintf(
+                'Palier actuel de %s : %d (%s). Une éventuelle demande en cours est close par ce changement.',
+                $this->clientName(),
+                $this->record->limit_tier,
+                Xof::format(AccountLimits::tiers()[$this->record->limit_tier] ?? 0),
+            ))
             ->form([
                 Forms\Components\Select::make('limit_tier')
-                    ->label('Palier')
+                    ->label('Nouveau palier')
                     ->options(collect(AccountLimits::tiers())->mapWithKeys(
-                        fn (int $cap, int $tier) => [$tier => "Palier {$tier} : ".number_format($cap, 0, ',', ' ').' F'],
+                        fn (int $cap, int $tier) => [$tier => "Palier {$tier} : ".Xof::format($cap)],
                     )->all())
                     ->default(fn () => $this->record->limit_tier)
+                    ->different('current_tier')
+                    ->required(),
+                Forms\Components\Hidden::make('current_tier')
+                    ->default(fn () => $this->record->limit_tier),
+                Forms\Components\Textarea::make('reason')
+                    ->label('Motif (obligatoire)')
                     ->required(),
             ])
+            ->modalSubmitActionLabel('Changer le palier')
             ->action(function (array $data) {
+                $from = $this->record->limit_tier;
+                $to = (int) $data['limit_tier'];
                 $this->record->forceFill([
-                    'limit_tier' => (int) $data['limit_tier'],
+                    'limit_tier' => $to,
                     'limit_upgrade_requested_tier' => null,
                     'limit_upgrade_requested_at' => null,
-                ])->save();
+                ]);
+                $this->record->auditDescription = "Palier changé : {$from} → {$to}. Motif : {$data['reason']}";
+                $this->record->save();
 
                 Notification::make()->title('Palier mis à jour')->success()->send();
             });
+    }
+
+    /** @return array{tier: int, cap: string, holdings: string, holdingsPercent: int, monthly: string, monthlyPercent: int, requestedTier: ?int, requestedCap: ?string, requestedAt: ?string} */
+    public function limitsSummary(): array
+    {
+        $limits = app(AccountLimits::class);
+        $cap = $limits->capXof($this->record);
+        $holdings = $limits->holdingsXof($this->record);
+        $monthly = $limits->monthlyVolumeXof($this->record);
+        $requested = $this->record->limit_upgrade_requested_tier;
+
+        return [
+            'tier' => $this->record->limit_tier,
+            'cap' => Xof::format($cap),
+            'holdings' => Xof::format($holdings),
+            'holdingsPercent' => $cap > 0 ? min(100, intdiv($holdings * 100, $cap)) : 0,
+            'monthly' => Xof::format($monthly),
+            'monthlyPercent' => $cap > 0 ? min(100, intdiv($monthly * 100, $cap)) : 0,
+            'requestedTier' => $requested,
+            'requestedCap' => $requested !== null ? Xof::format(AccountLimits::tiers()[$requested] ?? 0) : null,
+            'requestedAt' => $this->record->limit_upgrade_requested_at?->format('d/m/Y à H:i'),
+        ];
+    }
+
+    private function clientName(): string
+    {
+        return $this->record->fullName() ?? $this->record->displayPhoneNumber();
     }
 
     public function unlockAction(): Action
@@ -110,7 +188,8 @@ class AccountActionsWidget extends Widget implements HasActions, HasForms
         return Action::make('unlock')
             ->label('Déverrouiller')
             ->icon('heroicon-o-lock-open')
-            ->color('warning')
+            ->color('gray')
+            ->outlined()
             ->visible(fn () => $this->record->isLocked())
             ->requiresConfirmation()
             ->action(function () {
@@ -127,7 +206,8 @@ class AccountActionsWidget extends Widget implements HasActions, HasForms
         return Action::make('blockTemporarily')
             ->label('Bloquer temporairement')
             ->icon('heroicon-o-clock')
-            ->color('danger')
+            ->color('gray')
+            ->outlined()
             ->visible(fn () => ! $this->record->isBlocked())
             ->form([
                 Forms\Components\DateTimePicker::make('blocked_until')
@@ -155,7 +235,10 @@ class AccountActionsWidget extends Widget implements HasActions, HasForms
             ->label('Bloquer définitivement')
             ->icon('heroicon-o-no-symbol')
             ->color('danger')
-            ->visible(fn () => ! $this->record->isBlocked())
+            ->outlined()
+            // Mesure grave, irréversible sans intervention : réservée au
+            // super_admin. Le support garde le blocage temporaire.
+            ->visible(fn () => auth()->user()->isSuperAdmin() && ! $this->record->isBlocked())
             ->requiresConfirmation()
             ->modalHeading('Bloquer définitivement ce client')
             ->modalDescription('Coupe tout accès à son compte (connexion et sessions déjà ouvertes comprises) jusqu\'à un déblocage manuel explicite.')
@@ -179,8 +262,11 @@ class AccountActionsWidget extends Widget implements HasActions, HasForms
         return Action::make('unblock')
             ->label('Débloquer')
             ->icon('heroicon-o-lock-open')
-            ->color('success')
-            ->visible(fn () => $this->record->isBlocked())
+            ->color('gray')
+            ->outlined()
+            // Lever un blocage définitif reste une décision du super_admin.
+            ->visible(fn () => $this->record->isBlockedTemporarily()
+                || ($this->record->isBlocked() && auth()->user()->isSuperAdmin()))
             ->requiresConfirmation()
             ->action(function () {
                 $this->record->blocked_at = null;
@@ -197,7 +283,8 @@ class AccountActionsWidget extends Widget implements HasActions, HasForms
         return Action::make('resetPin')
             ->label('Réinitialiser le code secret')
             ->icon('heroicon-o-key')
-            ->color('warning')
+            ->color('gray')
+            ->outlined()
             ->visible(fn () => $this->record->pin_hash !== null)
             ->requiresConfirmation()
             ->modalHeading('Réinitialiser le code secret')
@@ -249,11 +336,25 @@ class AccountActionsWidget extends Widget implements HasActions, HasForms
         return Action::make('delete')
             ->label('Supprimer définitivement')
             ->icon('heroicon-o-trash')
-            ->color('gray')
+            ->color('danger')
+            ->outlined()
             ->visible(fn () => auth()->user()->isSuperAdmin())
             ->requiresConfirmation()
             ->modalHeading('Supprimer définitivement')
-            ->modalDescription('Réservé aux comptes de test. Efface sans retour le client, son historique, ses pièces KYC et ses attestations — données qu\'un vrai client clôturé doit conserver '.config('accounts.closed_retention_years').' ans. Pour un vrai client, utilisez « Clôturer le compte ».')
+            ->modalDescription('Réservé aux comptes de test. Efface sans retour le client, son historique, ses pièces KYC et ses attestations : données qu\'un vrai client clôturé doit conserver '.config('accounts.closed_retention_years').' ans. Pour un vrai client, utilisez « Clôturer le compte ».')
+            ->form([
+                // Saisie volontaire du numéro : un clic de trop ne suffit
+                // jamais à effacer un client.
+                Forms\Components\TextInput::make('confirm_phone')
+                    ->label(fn () => 'Tapez le numéro du client ('.$this->record->displayPhoneNumber().') pour confirmer')
+                    ->required()
+                    ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
+                        if (! $this->phoneMatches((string) $value)) {
+                            $fail('Le numéro saisi ne correspond pas à ce client.');
+                        }
+                    }),
+            ])
+            ->modalSubmitActionLabel('Supprimer définitivement')
             ->action(function (AccountClosureService $closure) {
                 $blockers = array_values(array_intersect($closure->blockers($this->record), [
                     AccountClosureService::MAIN_BALANCE,
@@ -277,6 +378,14 @@ class AccountActionsWidget extends Widget implements HasActions, HasForms
                 Notification::make()->title('Client supprimé définitivement')->success()->send();
                 $this->redirect(AccountResource::getUrl('index'));
             });
+    }
+
+    private function phoneMatches(string $typed): bool
+    {
+        $expected = preg_replace('/\D/', '', $this->record->displayPhoneNumber());
+        $digits = preg_replace('/\D/', '', $typed);
+
+        return strlen($digits) >= 9 && str_ends_with($expected, $digits);
     }
 
     /** @param list<string> $blockers */

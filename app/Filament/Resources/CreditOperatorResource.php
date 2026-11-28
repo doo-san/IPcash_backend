@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\CreditOperatorResource\Pages;
 use App\Filament\Support\ApiCredentialsFormSection;
+use App\Filament\Support\FrenchResourceLabels;
 use App\Models\CreditOperator;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -14,13 +15,21 @@ use Filament\Tables\Table;
 // Miroir de `CreditOperator` côté Flutter (achat de crédit télécom).
 class CreditOperatorResource extends Resource
 {
+    use FrenchResourceLabels;
+
     protected static ?string $model = CreditOperator::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-device-phone-mobile';
 
-    protected static ?string $navigationLabel = 'Opérateurs crédit';
+    protected static ?string $navigationLabel = 'Opérateurs de crédit';
 
-    protected static ?string $navigationGroup = 'Configuration';
+    protected static ?string $navigationGroup = 'Partenaires';
+
+    protected static ?string $modelLabel = 'opérateur de crédit';
+
+    protected static ?string $pluralModelLabel = 'opérateurs de crédit';
+
+    protected static ?int $navigationSort = 40;
 
     public static function form(Form $form): Form
     {

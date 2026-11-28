@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\AppSettingResource\Pages;
+use App\Filament\Support\FrenchResourceLabels;
 use App\Models\AppSetting;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -16,13 +17,21 @@ use Filament\Tables\Table;
 // encore ici).
 class AppSettingResource extends Resource
 {
+    use FrenchResourceLabels;
+
     protected static ?string $model = AppSetting::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-cog-6-tooth';
 
-    protected static ?string $navigationLabel = 'Réglages';
+    protected static ?string $navigationLabel = 'Réglages techniques';
 
     protected static ?string $navigationGroup = 'Configuration';
+
+    protected static ?string $modelLabel = 'réglage technique';
+
+    protected static ?string $pluralModelLabel = 'réglages techniques';
+
+    protected static ?int $navigationSort = 30;
 
     public static function form(Form $form): Form
     {
@@ -51,11 +60,9 @@ class AppSettingResource extends Resource
             ->actions([
                 Tables\Actions\EditAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
-                ]),
-            ]);
+            // Pas de suppression groupée : ces réglages fixent des prix, des
+            // taux ou des textes légaux ; on les retire un par un.
+            ->bulkActions([]);
     }
 
     public static function getPages(): array

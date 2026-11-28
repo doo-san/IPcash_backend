@@ -52,18 +52,16 @@
     border-inline-end: 1px solid rgb(0 160 91 / 0.15);
 }
 
-/* Libellés de groupe ("Clients", "Argent"…) et leur icône/chevron : vert à
-   opacité variable, sur fond blanc. */
+/* Libellés de groupe ("Clients", "Argent"…) et leur icône/chevron : vert
+   foncé plein. L'ancien vert à 75 % d'opacité rendait 2,5:1 sur blanc
+   (minimum AA : 4,5:1) ; #00663a donne 7,1:1. */
 .fi-sidebar-group-label {
-    color: rgb(0 160 91 / 0.75) !important;
+    color: #00663a !important;
 }
 
-.fi-sidebar-group-icon {
-    color: rgb(0 160 91 / 0.55) !important;
-}
-
+.fi-sidebar-group-icon,
 .fi-sidebar-group-collapse-button .fi-icon-btn-icon {
-    color: rgb(0 160 91 / 0.55) !important;
+    color: #007a45 !important; /* 5,4:1 */
 }
 
 /* Liens de navigation : gris foncé neutre au repos (lisible sur blanc),
@@ -74,9 +72,15 @@
     color: #334155 !important; /* slate-700 */
 }
 
+/* Page active : vert foncé sur un fond vert très léger (6,4:1), plus
+   une graisse plus forte pour ne pas dépendre de la seule couleur. */
 .fi-sidebar-item.fi-active .fi-sidebar-item-icon,
 .fi-sidebar-item.fi-active .fi-sidebar-item-label {
-    color: #00a05b !important;
+    color: #00663a !important;
+}
+
+.fi-sidebar-item.fi-active .fi-sidebar-item-label {
+    font-weight: 600;
 }
 
 .fi-sidebar-item-button:hover,
@@ -85,5 +89,170 @@
 }
 
 .fi-sidebar-item.fi-active .fi-sidebar-item-button {
-    background-color: rgb(0 160 91 / 0.12) !important;
+    background-color: rgb(0 160 91 / 0.10) !important;
+}
+
+/* ------------------------------------------------------------------
+ * Composants propres au back-office IPCash (classes `ip-*`). Même
+ * contrainte que plus haut : pas de Tailwind compilé pour ces vues,
+ * donc du CSS simple appuyé sur les variables de couleur de Filament
+ * (`--primary-600` etc., triplets « r, g, b »).
+ * ------------------------------------------------------------------ */
+
+/* Chiffres alignés dans les tableaux et fiches (montants, dates). */
+.fi-ta-text-item-label,
+.fi-in-text-item-label {
+    font-variant-numeric: tabular-nums;
+}
+
+.ip-account-actions {
+    display: grid;
+    gap: 1.5rem;
+}
+
+.ip-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+}
+
+.ip-actions-row:first-child {
+    margin-top: 0;
+}
+
+.ip-limits {
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    margin: 0;
+}
+
+.ip-limits__item dt {
+    font-size: 0.875rem;
+    color: rgb(var(--gray-600));
+}
+
+.ip-limits__item dd {
+    margin: 0.25rem 0 0;
+    font-weight: 600;
+    color: rgb(var(--gray-950));
+    font-variant-numeric: tabular-nums;
+}
+
+.ip-limits__value {
+    font-size: 1.125rem;
+}
+
+.ip-limits__muted {
+    font-weight: 400;
+    color: rgb(var(--gray-600));
+}
+
+.ip-note {
+    margin-top: 1rem;
+    font-size: 0.875rem;
+}
+
+.ip-meter {
+    margin-top: 0.5rem;
+    height: 0.375rem;
+    border-radius: 9999px;
+    background-color: rgb(var(--gray-200));
+    overflow: hidden;
+}
+
+.ip-meter__bar {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background-color: rgb(var(--primary-600));
+}
+
+.ip-meter__bar--warn {
+    background-color: rgb(var(--warning-600));
+}
+
+.ip-callout {
+    margin-top: 1.25rem;
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+    background-color: rgb(var(--warning-50));
+    color: rgb(var(--warning-800));
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.ip-danger-zone {
+    box-shadow: 0 0 0 1px rgb(var(--danger-200)) !important;
+}
+
+/* Revue KYC : pièces lisibles (et non des vignettes de 128 px), ouvrables
+   en plein format, avec un état explicite quand une image manque. */
+.ip-kyc-evidence {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+}
+
+.ip-kyc-evidence figure {
+    margin: 0;
+}
+
+.ip-kyc-evidence figcaption {
+    margin-bottom: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: rgb(var(--gray-700));
+}
+
+.ip-kyc-evidence a {
+    display: block;
+    border-radius: 0.5rem;
+    outline-offset: 2px;
+}
+
+.ip-kyc-evidence img {
+    display: block;
+    width: 100%;
+    max-height: 22rem;
+    object-fit: contain;
+    border-radius: 0.5rem;
+    background-color: rgb(var(--gray-100));
+    box-shadow: 0 0 0 1px rgb(var(--gray-200));
+}
+
+.ip-kyc-missing {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 12rem;
+    border-radius: 0.5rem;
+    border: 1px dashed rgb(var(--gray-300));
+    background-color: rgb(var(--gray-50));
+    color: rgb(var(--gray-600));
+    font-size: 0.875rem;
+    text-align: center;
+    padding: 1rem;
+}
+
+/* Lien d'évitement : premier élément focusable, visible au clavier seul. */
+.ip-skip-link {
+    position: absolute;
+    left: 1rem;
+    top: -3rem;
+    z-index: 100;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    background-color: rgb(var(--primary-700));
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.ip-skip-link:focus {
+    top: 1rem;
+}
+
+::selection {
+    background-color: rgb(0 160 91 / 0.2);
 }

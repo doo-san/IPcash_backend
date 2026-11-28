@@ -3,6 +3,8 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\InsurancePlanResource\Pages;
+use App\Filament\Support\FrenchResourceLabels;
+use App\Filament\Support\Xof;
 use App\Models\InsurancePlan;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -16,13 +18,21 @@ use Filament\Tables\Table;
 // en attendant justement ce choix de forfait. Pas encore branché à l'app.
 class InsurancePlanResource extends Resource
 {
+    use FrenchResourceLabels;
+
     protected static ?string $model = InsurancePlan::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-shield-check';
 
-    protected static ?string $navigationLabel = 'Forfaits assurance';
+    protected static ?string $navigationLabel = "Forfaits d'assurance";
 
-    protected static ?string $navigationGroup = 'Configuration';
+    protected static ?string $navigationGroup = 'Partenaires';
+
+    protected static ?string $modelLabel = "forfait d'assurance";
+
+    protected static ?string $pluralModelLabel = "forfaits d'assurance";
+
+    protected static ?int $navigationSort = 60;
 
     public static function form(Form $form): Form
     {
@@ -57,7 +67,7 @@ class InsurancePlanResource extends Resource
                     ->sortable(),
                 Tables\Columns\TextColumn::make('price_xof')
                     ->label('Prix')
-                    ->formatStateUsing(fn (int $state) => number_format($state, 0, ',', ' ').' F')
+                    ->formatStateUsing(fn (int $state) => Xof::format($state))
                     ->sortable(),
                 Tables\Columns\IconColumn::make('is_active')->label('Actif')->boolean(),
             ])

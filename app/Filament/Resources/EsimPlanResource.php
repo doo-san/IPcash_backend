@@ -3,6 +3,8 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\EsimPlanResource\Pages;
+use App\Filament\Support\FrenchResourceLabels;
+use App\Filament\Support\Xof;
 use App\Models\EsimPlan;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -17,13 +19,21 @@ use Filament\Tables\Table;
 // palier de données, plutôt qu'un multiplicateur abstrait.
 class EsimPlanResource extends Resource
 {
+    use FrenchResourceLabels;
+
     protected static ?string $model = EsimPlan::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-signal';
 
     protected static ?string $navigationLabel = 'Forfaits eSIM';
 
-    protected static ?string $navigationGroup = 'Configuration';
+    protected static ?string $navigationGroup = 'Partenaires';
+
+    protected static ?string $modelLabel = 'forfait eSIM';
+
+    protected static ?string $pluralModelLabel = 'forfaits eSIM';
+
+    protected static ?int $navigationSort = 70;
 
     public static function form(Form $form): Form
     {
@@ -67,7 +77,7 @@ class EsimPlanResource extends Resource
                     ->sortable(),
                 Tables\Columns\TextColumn::make('price_xof')
                     ->label('Prix')
-                    ->formatStateUsing(fn (int $state) => number_format($state, 0, ',', ' ').' F')
+                    ->formatStateUsing(fn (int $state) => Xof::format($state))
                     ->sortable()
                     ->searchable(),
                 Tables\Columns\IconColumn::make('is_active')->label('Actif')->boolean(),

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\AccountResource\RelationManagers;
 use App\Enums\TransactionStatus;
 use App\Enums\TransactionType;
 use App\Filament\Resources\TransactionResource;
+use App\Filament\Support\Xof;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -28,19 +29,14 @@ class TransactionsRelationManager extends RelationManager
             ->columns([
                 Tables\Columns\TextColumn::make('type')
                     ->label('Type')
-                    ->badge(),
+                    ->badge()
+                    ->color('gray'),
                 Tables\Columns\TextColumn::make('status')
                     ->label('Statut')
-                    ->badge()
-                    ->color(fn (TransactionStatus $state) => match ($state) {
-                        TransactionStatus::Completed => 'success',
-                        TransactionStatus::Pending => 'warning',
-                        TransactionStatus::Failed => 'danger',
-                        TransactionStatus::Reversed => 'gray',
-                    }),
+                    ->badge(),
                 Tables\Columns\TextColumn::make('amount_xof')
                     ->label('Montant')
-                    ->formatStateUsing(fn (int $state) => number_format($state, 0, ',', ' ').' F')
+                    ->formatStateUsing(fn (int $state) => Xof::format($state, signed: true))
                     ->color(fn (int $state) => $state >= 0 ? 'success' : 'danger')
                     ->sortable(),
                 Tables\Columns\TextColumn::make('reference')
@@ -54,10 +50,14 @@ class TransactionsRelationManager extends RelationManager
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('type')
-                    ->options(array_column(TransactionType::cases(), 'value', 'value')),
+                    ->label('Type')
+                    ->options(TransactionType::class),
                 Tables\Filters\SelectFilter::make('status')
-                    ->options(array_column(TransactionStatus::cases(), 'value', 'value')),
+                    ->label('Statut')
+                    ->options(TransactionStatus::class),
             ])
+            ->emptyStateHeading('Aucune opération pour ce client')
+            ->emptyStateIcon('heroicon-o-banknotes')
             ->headerActions([])
             ->actions([
                 Tables\Actions\Action::make('view')

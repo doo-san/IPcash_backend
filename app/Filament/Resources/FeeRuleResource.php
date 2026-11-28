@@ -5,6 +5,8 @@ namespace App\Filament\Resources;
 use App\Enums\FeeScope;
 use App\Enums\FeeType;
 use App\Filament\Resources\FeeRuleResource\Pages;
+use App\Filament\Support\FrenchResourceLabels;
+use App\Filament\Support\Xof;
 use App\Models\FeeRule;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -16,13 +18,21 @@ use Filament\Tables\Table;
 // paramètre le plus sensible du produit, voir la migration pour le détail.
 class FeeRuleResource extends Resource
 {
+    use FrenchResourceLabels;
+
     protected static ?string $model = FeeRule::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-calculator';
 
     protected static ?string $navigationLabel = 'Frais';
 
-    protected static ?string $navigationGroup = 'Configuration';
+    protected static ?string $navigationGroup = 'Tarifs';
+
+    protected static ?string $modelLabel = 'règle de frais';
+
+    protected static ?string $pluralModelLabel = 'frais';
+
+    protected static ?int $navigationSort = 10;
 
     public static function form(Form $form): Form
     {
@@ -83,18 +93,16 @@ class FeeRuleResource extends Resource
                 Tables\Columns\TextColumn::make('value')
                     ->label('Valeur')
                     ->formatStateUsing(fn (FeeRule $record) => $record->type === FeeType::Percent
-                        ? number_format($record->value / 100, 2).' %'
-                        : number_format($record->value, 0, ',', ' ').' F'),
+                        ? Xof::basisPoints($record->value)
+                        : Xof::format($record->value)),
                 Tables\Columns\IconColumn::make('is_active')->label('Actif')->boolean(),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
-                ]),
-            ]);
+            // Pas de suppression groupée : ces réglages fixent des prix, des
+            // taux ou des textes légaux ; on les retire un par un.
+            ->bulkActions([]);
     }
 
     public static function getPages(): array

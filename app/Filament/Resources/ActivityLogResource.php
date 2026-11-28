@@ -3,6 +3,8 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\ActivityLogResource\Pages;
+use App\Filament\Support\FrenchResourceLabels;
+use Filament\Facades\Filament;
 use Filament\Infolists\Components\KeyValueEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Infolist;
@@ -20,6 +22,8 @@ use Spatie\Activitylog\Models\Activity;
 // surveiller ne prouve plus rien.
 class ActivityLogResource extends Resource
 {
+    use FrenchResourceLabels;
+
     protected static ?string $model = Activity::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-clipboard-document-list';
@@ -48,6 +52,7 @@ class ActivityLogResource extends Resource
                 Tables\Columns\TextColumn::make('event')
                     ->label('Action')
                     ->badge()
+                    ->formatStateUsing(fn (?string $state) => static::eventLabel($state))
                     ->color(fn (?string $state) => match ($state) {
                         'created' => 'success',
                         'updated' => 'warning',
@@ -56,13 +61,19 @@ class ActivityLogResource extends Resource
                     }),
                 Tables\Columns\TextColumn::make('subject_type')
                     ->label('Sur quoi')
-                    ->formatStateUsing(fn (?string $state) => $state ? class_basename($state) : '—'),
+                    ->formatStateUsing(fn (?string $state) => static::subjectLabel($state)),
                 Tables\Columns\TextColumn::make('subject_id')
-                    ->label('Référence')
-                    ->limit(12)
-                    ->copyable(),
+                    ->label('Identifiant')
+                    ->copyable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                // Décision métier (« KYC approuvé », « Palier changé… ») ;
+                // vide pour une simple modification de formulaire.
                 Tables\Columns\TextColumn::make('description')
-                    ->label('Description'),
+                    ->label('Détail')
+                    ->formatStateUsing(fn (?string $state) => in_array($state, ['created', 'updated', 'deleted'], true) ? null : $state)
+                    ->placeholder('—')
+                    ->wrap()
+                    ->limit(120),
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('event')
@@ -78,7 +89,7 @@ class ActivityLogResource extends Resource
                         ->whereNotNull('subject_type')
                         ->distinct()
                         ->pluck('subject_type', 'subject_type')
-                        ->mapWithKeys(fn ($type) => [$type => class_basename($type)])
+                        ->mapWithKeys(fn ($type) => [$type => static::subjectLabel($type)])
                         ->all()),
             ])
             ->actions([
@@ -94,13 +105,39 @@ class ActivityLogResource extends Resource
             TextEntry::make('causer.name')
                 ->label('Qui')
                 ->state(fn (Activity $record) => $record->causer?->name ?? $record->causer?->phone_number ?? 'Système'),
-            TextEntry::make('event')->label('Action'),
-            TextEntry::make('subject_type')->label('Ressource')->formatStateUsing(fn (?string $state) => $state ? class_basename($state) : '—'),
+            TextEntry::make('event')->label('Action')->formatStateUsing(fn (?string $state) => static::eventLabel($state)),
+            TextEntry::make('description')
+                ->label('Détail')
+                ->visible(fn (Activity $record) => ! in_array($record->description, ['created', 'updated', 'deleted'], true)),
+            TextEntry::make('subject_type')->label('Ressource')->formatStateUsing(fn (?string $state) => static::subjectLabel($state)),
             TextEntry::make('subject_id')->label('Référence')->copyable(),
             KeyValueEntry::make('properties.attributes')->label('État / changements')->columnSpanFull(),
             KeyValueEntry::make('properties.old')->label('Valeurs précédentes')->columnSpanFull()
                 ->visible(fn (Activity $record) => filled($record->properties['old'] ?? null)),
         ]);
+    }
+
+    public static function eventLabel(?string $event): string
+    {
+        return match ($event) {
+            'created' => 'Création',
+            'updated' => 'Modification',
+            'deleted' => 'Suppression',
+            default => $event ?? '—',
+        };
+    }
+
+    // « Compte client » plutôt que « Account » : libellé de la ressource
+    // admin du modèle quand elle existe.
+    public static function subjectLabel(?string $type): string
+    {
+        if ($type === null) {
+            return '—';
+        }
+
+        $resource = Filament::getModelResource($type);
+
+        return $resource ? $resource::getTitleCaseModelLabel() : class_basename($type);
     }
 
     public static function getPages(): array

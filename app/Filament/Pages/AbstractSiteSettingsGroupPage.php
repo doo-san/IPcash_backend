@@ -37,6 +37,13 @@ abstract class AbstractSiteSettingsGroupPage extends Page implements HasForms
 
     abstract protected function groupKey(): string;
 
+    // Sans `$title`, Filament déduit le titre du nom de classe (« Site Seo
+    // Page ») : on reprend le libellé du menu.
+    public function getTitle(): string
+    {
+        return static::$title ?? static::getNavigationLabel();
+    }
+
     /**
      * @return array{label: string, fields: array<string, array{label: string, type: string, default: string}>}
      */

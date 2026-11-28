@@ -185,7 +185,7 @@ class AccountLimitsTest extends TestCase
 
         Livewire::actingAs($admin)
             ->test(AccountActionsWidget::class, ['record' => $account])
-            ->callAction('approveLimitUpgrade');
+            ->callAction('approveLimitUpgrade', data: ['reason' => 'Justificatif de revenus vérifié']);
 
         $fresh = $account->fresh();
         $this->assertSame(2, $fresh->limit_tier);

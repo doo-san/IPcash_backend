@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\CountryResource\Pages;
+use App\Filament\Support\FrenchResourceLabels;
 use App\Models\Country;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -14,6 +15,8 @@ use Filament\Tables\Table;
 // saisie de numéro (inscription, transfert, filtrage mobile money…).
 class CountryResource extends Resource
 {
+    use FrenchResourceLabels;
+
     protected static ?string $model = Country::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-flag';
@@ -21,6 +24,12 @@ class CountryResource extends Resource
     protected static ?string $navigationLabel = 'Pays';
 
     protected static ?string $navigationGroup = 'Configuration';
+
+    protected static ?string $modelLabel = 'pays';
+
+    protected static ?string $pluralModelLabel = 'pays';
+
+    protected static ?int $navigationSort = 20;
 
     public static function form(Form $form): Form
     {

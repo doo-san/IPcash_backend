@@ -22,25 +22,29 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 // Chaque carte pointe vers la page admin correspondante (`->url()`).
 class PartnersStatsWidget extends BaseWidget
 {
-    protected static ?int $sort = 2;
+    // Inventaire du catalogue : utile, mais moins urgent que la file « À
+    // traiter » et l'activité ; il ferme donc le tableau de bord.
+    protected static ?int $sort = 10;
+
+    protected ?string $heading = 'Partenaires au catalogue';
 
     protected function getStats(): array
     {
         return [
             Stat::make('Opérateurs Mobile Money', MobileMoneyProvider::where('is_active', true)->count())
-                ->description(MobileMoneyProvider::count().' au total')
+                ->description('actifs sur '.MobileMoneyProvider::count())
                 ->icon('heroicon-o-device-phone-mobile')
                 ->url(MobileMoneyProviderResource::getUrl('index')),
             Stat::make('Fournisseurs de factures', BillProvider::where('is_active', true)->count())
-                ->description(BillProvider::count().' au total')
+                ->description('actifs sur '.BillProvider::count())
                 ->icon('heroicon-o-document-text')
                 ->url(BillProviderResource::getUrl('index')),
-            Stat::make('Banques & IMF', FinancialInstitution::where('is_active', true)->count())
-                ->description(FinancialInstitution::count().' au total')
+            Stat::make('Banques et IMF', FinancialInstitution::where('is_active', true)->count())
+                ->description('actifs sur '.FinancialInstitution::count())
                 ->icon('heroicon-o-building-library')
                 ->url(FinancialInstitutionResource::getUrl('index')),
-            Stat::make('Opérateurs crédit', CreditOperator::where('is_available', true)->count())
-                ->description(CreditOperator::count().' au total')
+            Stat::make('Opérateurs de crédit', CreditOperator::where('is_available', true)->count())
+                ->description('disponibles sur '.CreditOperator::count())
                 ->icon('heroicon-o-signal')
                 ->url(CreditOperatorResource::getUrl('index')),
             Stat::make('Marchands', Merchant::count())

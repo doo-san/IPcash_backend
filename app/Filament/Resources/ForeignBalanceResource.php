@@ -3,7 +3,11 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\ForeignBalanceResource\Pages;
+use App\Filament\Support\FrenchResourceLabels;
 use App\Models\ForeignBalance;
+use Filament\Infolists\Components\Section;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Infolists\Infolist;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -14,6 +18,8 @@ use Filament\Tables\Table;
 // sans passer par une vraie opération tracée.
 class ForeignBalanceResource extends Resource
 {
+    use FrenchResourceLabels;
+
     protected static ?string $model = ForeignBalance::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-currency-dollar';
@@ -21,6 +27,12 @@ class ForeignBalanceResource extends Resource
     protected static ?string $navigationLabel = 'Sous-comptes devise';
 
     protected static ?string $navigationGroup = 'Argent';
+
+    protected static ?string $modelLabel = 'sous-compte devise';
+
+    protected static ?string $pluralModelLabel = 'sous-comptes devise';
+
+    protected static ?int $navigationSort = 40;
 
     public static function table(Table $table): Table
     {
@@ -53,6 +65,33 @@ class ForeignBalanceResource extends Resource
                 Tables\Actions\ViewAction::make(),
             ])
             ->bulkActions([]);
+    }
+
+    public static function infolist(Infolist $infolist): Infolist
+    {
+        return $infolist->schema([
+            Section::make()
+                ->columns(3)
+                ->schema([
+                    TextEntry::make('account.phone_number')
+                        ->label('Client')
+                        ->state(fn ($record) => $record->account?->displayPhoneNumber())
+                        ->url(fn ($record) => $record->account_id
+                            ? AccountResource::getUrl('view', ['record' => $record->account_id])
+                            : null)
+                        ->color('primary'),
+                    TextEntry::make('account_name')
+                        ->label('Nom du client')
+                        ->state(fn ($record) => $record->account?->fullName())
+                        ->placeholder('—'),
+                    TextEntry::make('currency_code')->label('Devise')->badge()->color('gray'),
+                    TextEntry::make('amount_minor_units')
+                        ->label('Solde (unité mineure, ex. centimes)')
+                        ->numeric(thousandsSeparator: "\u{202F}")
+                        ->weight('bold'),
+                    TextEntry::make('updated_at')->label('Dernier mouvement')->dateTime('d/m/Y H:i'),
+                ]),
+        ]);
     }
 
     public static function getPages(): array

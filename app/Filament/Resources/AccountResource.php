@@ -5,6 +5,8 @@ namespace App\Filament\Resources;
 use App\Enums\KycVerificationStatus;
 use App\Filament\Resources\AccountResource\Pages;
 use App\Filament\Resources\AccountResource\RelationManagers;
+use App\Filament\Support\FrenchResourceLabels;
+use App\Filament\Support\Xof;
 use App\Models\Account;
 use App\Services\Accounts\AccountLimits;
 use Filament\Forms;
@@ -15,6 +17,7 @@ use Filament\Infolists\Infolist;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 // Ressource volontairement restrictive : `pin_hash`, `balance_xof`,
 // `failed_pin_attempts`, `locked_until`, `kyc_status` ne sont JAMAIS des
@@ -46,6 +49,8 @@ use Filament\Tables\Table;
 // compte ne doit jamais faire disparaître de l'argent sans trace.
 class AccountResource extends Resource
 {
+    use FrenchResourceLabels;
+
     protected static ?string $model = Account::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-users';
@@ -53,6 +58,12 @@ class AccountResource extends Resource
     protected static ?string $navigationLabel = 'Comptes clients';
 
     protected static ?string $navigationGroup = 'Clients';
+
+    protected static ?string $modelLabel = 'compte client';
+
+    protected static ?string $pluralModelLabel = 'comptes clients';
+
+    protected static ?int $navigationSort = 10;
 
     public static function form(Form $form): Form
     {
@@ -62,14 +73,57 @@ class AccountResource extends Resource
                 ->formatStateUsing(fn (?Account $record) => $record?->displayPhoneNumber())
                 ->disabled()
                 ->dehydrated(false),
-            Forms\Components\TextInput::make('first_name')->label('Prénom'),
-            Forms\Components\TextInput::make('last_name')->label('Nom'),
+            Forms\Components\TextInput::make('first_name')->label('Prénom')->live(onBlur: true),
+            Forms\Components\TextInput::make('last_name')->label('Nom')->live(onBlur: true),
+            // Le nom d'un client vérifié est celui de sa pièce d'identité :
+            // le corriger exige un motif, inscrit au journal d'audit.
+            Forms\Components\Textarea::make('name_change_reason')
+                ->label('Motif de la correction du nom (obligatoire)')
+                ->helperText('Ce client a une identité vérifiée : le nom doit correspondre à sa pièce.')
+                ->visible(fn (?Account $record, Forms\Get $get) => $record?->kyc_status === KycVerificationStatus::Verified
+                    && ($get('first_name') !== $record->first_name || $get('last_name') !== $record->last_name))
+                ->required()
+                ->dehydrated(false)
+                ->columnSpanFull(),
             Forms\Components\TextInput::make('email')->email(),
             Forms\Components\Toggle::make('notifications_enabled')->label('Notifications activées'),
             Forms\Components\Select::make('preferred_locale')
                 ->label('Langue préférée')
                 ->options(['fr' => 'Français', 'en' => 'English']),
         ]);
+    }
+
+    // Demandes de déplafonnement en attente d'une décision.
+    public static function getNavigationBadge(): ?string
+    {
+        $count = Account::whereNotNull('limit_upgrade_requested_tier')->count();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'Déplafonnements demandés';
+    }
+
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['phone_number', 'closed_phone_number', 'first_name', 'last_name'];
+    }
+
+    public static function getGlobalSearchResultTitle(Model $record): string
+    {
+        return $record->fullName() ?? $record->displayPhoneNumber();
+    }
+
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        return ['Téléphone' => $record->displayPhoneNumber(), 'KYC' => $record->kyc_status->getLabel()];
     }
 
     public static function table(Table $table): Table
@@ -95,7 +149,7 @@ class AccountResource extends Resource
                     }),
                 Tables\Columns\TextColumn::make('balance_xof')
                     ->label('Solde')
-                    ->formatStateUsing(fn (int $state) => number_format($state, 0, ',', ' ').' F')
+                    ->formatStateUsing(fn (int $state) => Xof::format($state))
                     ->sortable(),
                 Tables\Columns\IconColumn::make('is_locked')
                     ->label('Verrouillé')
@@ -133,10 +187,7 @@ class AccountResource extends Resource
                     ->query(fn ($query) => $query->whereNotNull('limit_upgrade_requested_tier')),
                 Tables\Filters\SelectFilter::make('kyc_status')
                     ->label('Statut KYC')
-                    ->options(array_combine(
-                        array_map(fn ($c) => $c->value, KycVerificationStatus::cases()),
-                        array_map(fn ($c) => $c->value, KycVerificationStatus::cases()),
-                    )),
+                    ->options(KycVerificationStatus::class),
             ])
             ->actions([
                 Tables\Actions\ViewAction::make(),
@@ -159,32 +210,28 @@ class AccountResource extends Resource
             Section::make('Compte')
                 ->columns(3)
                 ->schema([
+                    TextEntry::make('full_name')
+                        ->label('Nom')
+                        ->state(fn (Account $record) => trim("{$record->first_name} {$record->last_name}") ?: '—'),
                     TextEntry::make('phone_number')
                         ->label('Téléphone')
                         ->state(fn (Account $record) => $record->displayPhoneNumber()),
                     TextEntry::make('closed_at')
                         ->label('Clôturé le')
                         ->dateTime('d/m/Y H:i')
-                        ->placeholder('—'),
-                    TextEntry::make('full_name')
-                        ->label('Nom')
-                        ->state(fn (Account $record) => trim("{$record->first_name} {$record->last_name}") ?: '—'),
+                        ->visible(fn (Account $record) => $record->isClosed()),
                     TextEntry::make('email')->label('E-mail')->placeholder('—'),
                     TextEntry::make('kyc_status')->label('Statut KYC')->badge(),
                     TextEntry::make('balance_xof')
                         ->label('Solde')
-                        ->formatStateUsing(fn (int $state) => number_format($state, 0, ',', ' ').' F'),
+                        ->formatStateUsing(fn (int $state) => Xof::format($state)),
                     TextEntry::make('limit_tier')
                         ->label('Plafond')
-                        ->formatStateUsing(fn (int $state) => "Palier {$state} : ".number_format(
-                            AccountLimits::tiers()[$state] ?? 0, 0, ',', ' ',
-                        ).' F'),
+                        ->formatStateUsing(fn (int $state) => "Palier {$state} : ".Xof::format(AccountLimits::tiers()[$state] ?? 0)),
                     TextEntry::make('limit_upgrade_requested_tier')
                         ->label('Déplafonnement demandé')
                         ->placeholder('—')
-                        ->formatStateUsing(fn (int $state) => "Palier {$state} : ".number_format(
-                            AccountLimits::tiers()[$state] ?? 0, 0, ',', ' ',
-                        ).' F'),
+                        ->formatStateUsing(fn (int $state) => "Palier {$state} : ".Xof::format(AccountLimits::tiers()[$state] ?? 0)),
                     TextEntry::make('created_at')->label('Inscrit le')->dateTime('d/m/Y'),
                     TextEntry::make('block_status')
                         ->label('Blocage')
@@ -205,7 +252,7 @@ class AccountResource extends Resource
                 ->schema([
                     TextEntry::make('ephemeralCard.balance_xof')
                         ->label('Solde')
-                        ->formatStateUsing(fn (int $state) => number_format($state, 0, ',', ' ').' F'),
+                        ->formatStateUsing(fn (int $state) => Xof::format($state)),
                     TextEntry::make('ephemeralCard.expiry')
                         ->label('Expire')
                         ->state(fn (Account $record) => $record->ephemeralCard === null
@@ -224,6 +271,11 @@ class AccountResource extends Resource
                 ])
                 ->visible(fn (Account $record) => $record->ephemeralCard === null),
         ]);
+    }
+
+    public static function getRecordTitle(?Model $record): string
+    {
+        return $record?->fullName() ?? $record?->displayPhoneNumber() ?? 'Compte client';
     }
 
     public static function getRelations(): array

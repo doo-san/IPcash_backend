@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\AccountResource\RelationManagers;
 
 use App\Filament\Resources\PocketResource;
+use App\Filament\Support\Xof;
 use App\Models\Pocket;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -27,7 +28,7 @@ class PocketsRelationManager extends RelationManager
                 Tables\Columns\TextColumn::make('name')->label('Nom'),
                 Tables\Columns\TextColumn::make('balance_xof')
                     ->label('Solde')
-                    ->formatStateUsing(fn (int $state) => number_format($state, 0, ',', ' ').' F'),
+                    ->formatStateUsing(fn (int $state) => Xof::format($state)),
                 Tables\Columns\IconColumn::make('is_locked')
                     ->label('Bloquée')
                     ->boolean()

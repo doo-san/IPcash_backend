@@ -4,6 +4,7 @@ namespace App\Filament\Resources\AccountResource\RelationManagers;
 
 use App\Enums\CardStatus;
 use App\Enums\TransactionType;
+use App\Filament\Support\Xof;
 use App\Models\Card;
 use Filament\Forms;
 use Filament\Notifications\Notification;
@@ -40,10 +41,10 @@ class CardsRelationManager extends RelationManager
                     ->state(fn (Card $record) => sprintf('%02d/%d', $record->expiry_month, $record->expiry_year)),
                 Tables\Columns\TextColumn::make('balance_xof')
                     ->label('Solde')
-                    ->formatStateUsing(fn (int $state) => number_format($state, 0, ',', ' ').' F'),
+                    ->formatStateUsing(fn (int $state) => Xof::format($state)),
                 Tables\Columns\TextColumn::make('daily_limit_xof')
                     ->label('Plafond/jour')
-                    ->formatStateUsing(fn (?int $state) => $state ? number_format($state, 0, ',', ' ').' F' : '—'),
+                    ->formatStateUsing(fn (?int $state) => $state ? Xof::format($state) : '—'),
             ])
             ->headerActions([])
             ->actions([

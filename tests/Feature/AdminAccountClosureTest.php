@@ -62,7 +62,7 @@ class AdminAccountClosureTest extends TestCase
 
         Livewire::actingAs($this->user('super_admin'))
             ->test(AccountActionsWidget::class, ['record' => $account])
-            ->callAction('delete');
+            ->callAction('delete', data: ['confirm_phone' => '770007003']);
 
         $this->assertNull(Account::find($account->id));
         Storage::disk('kyc')->assertMissing('kyc/t/front.jpg');

@@ -29,6 +29,7 @@ class Account extends Model
         'notifications_enabled' => true,
         'preferred_locale' => 'fr',
         'biometric_enabled' => false,
+        'limit_tier' => 1,
     ];
 
     protected $fillable = [

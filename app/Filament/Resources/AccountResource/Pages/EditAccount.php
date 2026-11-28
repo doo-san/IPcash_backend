@@ -10,4 +10,14 @@ use Filament\Resources\Pages\EditRecord;
 class EditAccount extends EditRecord
 {
     protected static string $resource = AccountResource::class;
+
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        $reason = $this->data['name_change_reason'] ?? null;
+        if (filled($reason)) {
+            $this->getRecord()->auditDescription = 'Nom corrigé. Motif : '.$reason;
+        }
+
+        return $data;
+    }
 }

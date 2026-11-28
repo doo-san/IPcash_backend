@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\MerchantResource\Pages;
+use App\Filament\Support\FrenchResourceLabels;
 use App\Models\Merchant;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -14,13 +15,21 @@ use Filament\Tables\Table;
 // QR / hub paiement).
 class MerchantResource extends Resource
 {
+    use FrenchResourceLabels;
+
     protected static ?string $model = Merchant::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-building-storefront';
 
     protected static ?string $navigationLabel = 'Marchands';
 
-    protected static ?string $navigationGroup = 'Configuration';
+    protected static ?string $navigationGroup = 'Partenaires';
+
+    protected static ?string $modelLabel = 'marchand';
+
+    protected static ?string $pluralModelLabel = 'marchands';
+
+    protected static ?int $navigationSort = 50;
 
     public static function form(Form $form): Form
     {

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\FaqEntryResource\Pages;
+use App\Filament\Support\FrenchResourceLabels;
 use App\Models\FaqEntry;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -19,13 +20,21 @@ use Filament\Tables\Table;
 // Flutter) — reste consommée uniquement via le chat.
 class FaqEntryResource extends Resource
 {
+    use FrenchResourceLabels;
+
     protected static ?string $model = FaqEntry::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-question-mark-circle';
 
     protected static ?string $navigationLabel = 'FAQ';
 
-    protected static ?string $navigationGroup = 'Contenu';
+    protected static ?string $navigationGroup = 'Support';
+
+    protected static ?string $modelLabel = 'question de la FAQ';
+
+    protected static ?string $pluralModelLabel = 'FAQ';
+
+    protected static ?int $navigationSort = 40;
 
     public static function form(Form $form): Form
     {

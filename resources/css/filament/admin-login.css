@@ -22,11 +22,11 @@
     align-items: center;
     justify-content: center;
     padding: 32px;
+    /* Fond calme, une seule touche du cyan de la marque en haut : l'écran
+       d'un outil de travail, pas une page d'accueil. */
     background:
-        radial-gradient(circle at 15% 15%, rgba(62, 220, 180, 0.28), transparent 45%),
-        radial-gradient(circle at 88% 12%, rgba(58, 76, 242, 0.22), transparent 45%),
-        radial-gradient(circle at 20% 90%, rgba(255, 182, 72, 0.18), transparent 45%),
-        #fafbfa;
+        linear-gradient(180deg, rgba(71, 232, 193, 0.14), rgba(71, 232, 193, 0) 320px),
+        #f6f8f7;
 }
 
 .ip-login-card {
@@ -46,8 +46,8 @@
 }
 
 .ip-login-mark {
-    height: 44px;
-    margin-bottom: 24px;
+    height: 56px;
+    margin: 0 auto 24px;
 }
 
 .ip-login-head {

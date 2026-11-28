@@ -85,8 +85,8 @@ class AdminAppConfigTest extends TestCase
 
         Livewire::actingAs($admin)
             ->test(PendingWorkStatsWidget::class)
-            ->assertSee('KYC à examiner')
-            ->assertSee('Transactions en attente')
+            ->assertSee('Dossiers KYC')
+            ->assertSee('Opérations en attente')
             ->assertSee('Messages non lus');
     }
 }

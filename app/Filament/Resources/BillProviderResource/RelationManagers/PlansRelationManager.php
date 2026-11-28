@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\BillProviderResource\RelationManagers;
 
+use App\Filament\Support\Xof;
 use App\Models\BillProviderPlan;
 use Filament\Forms;
 use Filament\Notifications\Notification;
@@ -59,7 +60,7 @@ class PlansRelationManager extends RelationManager
                 Tables\Columns\TextColumn::make('label')->label('Libellé')->searchable(),
                 Tables\Columns\TextColumn::make('price_xof')
                     ->label('Prix')
-                    ->formatStateUsing(fn (int $state) => number_format($state, 0, ',', ' ').' F')
+                    ->formatStateUsing(fn (int $state) => Xof::format($state))
                     ->sortable(),
                 Tables\Columns\IconColumn::make('is_active')->label('Actif')->boolean(),
             ])

@@ -4,6 +4,8 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\MobileMoneyProviderResource\Pages;
 use App\Filament\Support\ApiCredentialsFormSection;
+use App\Filament\Support\FrenchResourceLabels;
+use App\Filament\Support\Xof;
 use App\Models\MobileMoneyProvider;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -16,13 +18,21 @@ use Filament\Tables\Table;
 // à la différence des autres ressources.
 class MobileMoneyProviderResource extends Resource
 {
+    use FrenchResourceLabels;
+
     protected static ?string $model = MobileMoneyProvider::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-device-phone-mobile';
 
     protected static ?string $navigationLabel = 'Opérateurs mobile money';
 
-    protected static ?string $navigationGroup = 'Configuration';
+    protected static ?string $navigationGroup = 'Partenaires';
+
+    protected static ?string $modelLabel = 'opérateur mobile money';
+
+    protected static ?string $pluralModelLabel = 'opérateurs mobile money';
+
+    protected static ?int $navigationSort = 10;
 
     public static function form(Form $form): Form
     {
@@ -81,10 +91,10 @@ class MobileMoneyProviderResource extends Resource
                 Tables\Columns\TextColumn::make('currency_code')->label('Devise'),
                 Tables\Columns\TextColumn::make('min_amount_xof')
                     ->label('Min')
-                    ->formatStateUsing(fn (int $state) => number_format($state, 0, ',', ' ').' F'),
+                    ->formatStateUsing(fn (int $state) => Xof::format($state)),
                 Tables\Columns\TextColumn::make('max_amount_xof')
                     ->label('Max')
-                    ->formatStateUsing(fn (int $state) => number_format($state, 0, ',', ' ').' F'),
+                    ->formatStateUsing(fn (int $state) => Xof::format($state)),
                 Tables\Columns\IconColumn::make('is_active')->label('Actif')->boolean(),
                 Tables\Columns\IconColumn::make('is_configured')
                     ->label('API configurée')

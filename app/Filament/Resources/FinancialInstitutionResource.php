@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\FinancialInstitutionResource\Pages;
+use App\Filament\Support\FrenchResourceLabels;
 use App\Models\FinancialInstitution;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -15,13 +16,21 @@ use Filament\Tables\Table;
 // alimente seulement la liste affichée.
 class FinancialInstitutionResource extends Resource
 {
+    use FrenchResourceLabels;
+
     protected static ?string $model = FinancialInstitution::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-building-library';
 
-    protected static ?string $navigationLabel = 'Banques & IMF';
+    protected static ?string $navigationLabel = 'Banques et IMF';
 
-    protected static ?string $navigationGroup = 'Configuration';
+    protected static ?string $navigationGroup = 'Partenaires';
+
+    protected static ?string $modelLabel = 'banque ou IMF';
+
+    protected static ?string $pluralModelLabel = 'banques et IMF';
+
+    protected static ?int $navigationSort = 20;
 
     public static function form(Form $form): Form
     {

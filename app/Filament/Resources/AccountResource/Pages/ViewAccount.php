@@ -11,6 +11,11 @@ class ViewAccount extends ViewRecord
 {
     protected static string $resource = AccountResource::class;
 
+    public function getTitle(): string
+    {
+        return AccountResource::getRecordTitle($this->getRecord());
+    }
+
     protected function getHeaderActions(): array
     {
         return [

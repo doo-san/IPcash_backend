@@ -37,7 +37,7 @@ class AdminDeletionAndTrackingTest extends TestCase
 
         Livewire::actingAs($this->admin)
             ->test(AccountActionsWidget::class, ['record' => $account])
-            ->callAction('delete');
+            ->callAction('delete', data: ['confirm_phone' => '770000020']);
 
         $this->assertNull(Account::find($account->id));
 
@@ -54,7 +54,7 @@ class AdminDeletionAndTrackingTest extends TestCase
 
         Livewire::actingAs($this->admin)
             ->test(AccountActionsWidget::class, ['record' => $account])
-            ->callAction('delete');
+            ->callAction('delete', data: ['confirm_phone' => '770000021']);
 
         $this->assertNotNull(Account::find($account->id), 'Un compte avec des fonds ne doit pas pouvoir être supprimé.');
     }
@@ -66,7 +66,7 @@ class AdminDeletionAndTrackingTest extends TestCase
 
         Livewire::actingAs($this->admin)
             ->test(AccountActionsWidget::class, ['record' => $account])
-            ->callAction('delete');
+            ->callAction('delete', data: ['confirm_phone' => '770000022']);
 
         $this->assertNotNull(Account::find($account->id));
     }

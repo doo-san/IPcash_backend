@@ -4,6 +4,8 @@ namespace App\Filament\Resources;
 
 use App\Enums\CardStatus;
 use App\Filament\Resources\CardResource\Pages;
+use App\Filament\Support\FrenchResourceLabels;
+use App\Filament\Support\Xof;
 use App\Models\Card;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -27,6 +29,8 @@ use Filament\Tables\Table;
 // d'argent perdu.
 class CardResource extends Resource
 {
+    use FrenchResourceLabels;
+
     protected static ?string $model = Card::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-credit-card';
@@ -34,6 +38,12 @@ class CardResource extends Resource
     protected static ?string $navigationLabel = 'Cartes';
 
     protected static ?string $navigationGroup = 'Argent';
+
+    protected static ?string $modelLabel = 'carte';
+
+    protected static ?string $pluralModelLabel = 'cartes';
+
+    protected static ?int $navigationSort = 20;
 
     public static function form(Form $form): Form
     {
@@ -71,10 +81,10 @@ class CardResource extends Resource
                     ->state(fn (Card $record) => sprintf('%02d/%d', $record->expiry_month, $record->expiry_year)),
                 Tables\Columns\TextColumn::make('balance_xof')
                     ->label('Solde')
-                    ->formatStateUsing(fn (int $state) => number_format($state, 0, ',', ' ').' F'),
+                    ->formatStateUsing(fn (int $state) => Xof::format($state)),
                 Tables\Columns\TextColumn::make('daily_limit_xof')
                     ->label('Plafond/jour')
-                    ->formatStateUsing(fn (?int $state) => $state ? number_format($state, 0, ',', ' ').' F' : '—'),
+                    ->formatStateUsing(fn (?int $state) => $state ? Xof::format($state) : '—'),
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('status')

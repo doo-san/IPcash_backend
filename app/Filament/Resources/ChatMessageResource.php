@@ -4,8 +4,12 @@ namespace App\Filament\Resources;
 
 use App\Enums\ChatRole;
 use App\Filament\Resources\ChatMessageResource\Pages;
+use App\Filament\Support\FrenchResourceLabels;
 use App\Models\ChatMessage;
 use Filament\Forms;
+use Filament\Infolists\Components\Section;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Infolists\Infolist;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
@@ -18,13 +22,21 @@ use Filament\Tables\Table;
 // une purge à la demande d'un client.
 class ChatMessageResource extends Resource
 {
+    use FrenchResourceLabels;
+
     protected static ?string $model = ChatMessage::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-chat-bubble-left-right';
 
-    protected static ?string $navigationLabel = 'Historique support';
+    protected static ?string $navigationLabel = "Historique de l'assistant";
 
-    protected static ?string $navigationGroup = 'Clients';
+    protected static ?string $navigationGroup = 'Support';
+
+    protected static ?string $modelLabel = "message de l'assistant";
+
+    protected static ?string $pluralModelLabel = "historique de l'assistant";
+
+    protected static ?int $navigationSort = 10;
 
     public static function table(Table $table): Table
     {
@@ -35,7 +47,7 @@ class ChatMessageResource extends Resource
                     ->label('Client')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('role')
-                    ->label('Rôle')
+                    ->label('Auteur')
                     ->badge()
                     ->color(fn (ChatRole $state) => $state === ChatRole::Assistant ? 'info' : 'gray'),
                 Tables\Columns\TextColumn::make('text')
@@ -73,6 +85,30 @@ class ChatMessageResource extends Resource
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    public static function infolist(Infolist $infolist): Infolist
+    {
+        return $infolist->schema([
+            Section::make()
+                ->columns(3)
+                ->schema([
+                    TextEntry::make('account.phone_number')
+                        ->label('Client')
+                        ->state(fn ($record) => $record->account?->displayPhoneNumber())
+                        ->url(fn ($record) => $record->account_id
+                            ? AccountResource::getUrl('view', ['record' => $record->account_id])
+                            : null)
+                        ->color('primary'),
+                    TextEntry::make('account_name')
+                        ->label('Nom du client')
+                        ->state(fn ($record) => $record->account?->fullName())
+                        ->placeholder('—'),
+                    TextEntry::make('role')->label('Auteur')->badge(),
+                    TextEntry::make('created_at')->label('Envoyé le')->dateTime('d/m/Y H:i'),
+                    TextEntry::make('text')->label('Message')->columnSpanFull()->prose(),
+                ]),
+        ]);
     }
 
     public static function getPages(): array

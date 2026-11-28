@@ -6,6 +6,7 @@ use App\Enums\KycVerificationStatus;
 use App\Filament\Resources\AccountResource;
 use App\Filament\Resources\CardResource;
 use App\Filament\Resources\TransactionResource;
+use App\Filament\Support\Xof;
 use App\Models\Account;
 use App\Models\Card;
 use App\Models\Transaction;
@@ -22,6 +23,8 @@ class DashboardStatsWidget extends BaseWidget
 {
     protected static ?int $sort = 1;
 
+    protected ?string $heading = 'Vue d\'ensemble';
+
     protected function getStats(): array
     {
         $totalAccounts = Account::count();
@@ -32,22 +35,22 @@ class DashboardStatsWidget extends BaseWidget
         $activeCards = Card::where('status', 'active')->count();
 
         return [
-            Stat::make('Clients', number_format($totalAccounts, 0, ',', ' '))
-                ->description("{$verifiedAccounts} vérifiés (KYC)")
+            Stat::make('Clients', Xof::count($totalAccounts))
+                ->description(Xof::count($verifiedAccounts).' identités vérifiées')
                 ->icon('heroicon-o-users')
-                ->color('success')
+                ->color('gray')
                 ->url(AccountResource::getUrl('index')),
-            Stat::make('Solde total détenu', number_format($totalBalance, 0, ',', ' ').' F')
-                ->description('Somme des soldes de tous les comptes')
+            Stat::make('Solde total détenu', Xof::format($totalBalance))
+                ->description('Somme des soldes principaux')
                 ->icon('heroicon-o-banknotes')
-                ->color('primary')
+                ->color('gray')
                 ->url(AccountResource::getUrl('index')),
-            Stat::make('Transactions', number_format($totalTransactions, 0, ',', ' '))
+            Stat::make('Transactions', Xof::count($totalTransactions))
                 ->description("{$transactionsToday} aujourd'hui")
                 ->icon('heroicon-o-arrow-path')
-                ->color('warning')
+                ->color('gray')
                 ->url(TransactionResource::getUrl('index')),
-            Stat::make('Cartes actives', number_format($activeCards, 0, ',', ' '))
+            Stat::make('Cartes actives', Xof::count($activeCards))
                 ->icon('heroicon-o-credit-card')
                 ->color('gray')
                 ->url(CardResource::getUrl('index')),

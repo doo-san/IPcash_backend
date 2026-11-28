@@ -21,7 +21,8 @@
     </script>
     <div class="ip-login">
         <div class="ip-login-card">
-            <img src="{{ asset('images/ipcash-icon.svg') }}" alt="IPCash" class="ip-login-mark">
+            {{-- Même logo que la barre latérale du panneau. --}}
+            <img src="{{ asset('images/ipcash-logo.svg') }}" alt="IPCash" class="ip-login-mark">
             {{ $slot }}
         </div>
     </div>

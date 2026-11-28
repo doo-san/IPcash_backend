@@ -6,6 +6,7 @@ use App\Enums\BillProviderType;
 use App\Filament\Resources\BillProviderResource\Pages;
 use App\Filament\Resources\BillProviderResource\RelationManagers;
 use App\Filament\Support\ApiCredentialsFormSection;
+use App\Filament\Support\FrenchResourceLabels;
 use App\Models\BillProvider;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -16,20 +17,28 @@ use Filament\Tables\Table;
 // Miroir de `BillProviderType` côté Flutter (paiement de factures).
 class BillProviderResource extends Resource
 {
+    use FrenchResourceLabels;
+
     protected static ?string $model = BillProvider::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-document-text';
 
-    protected static ?string $navigationLabel = 'Factures';
+    protected static ?string $navigationLabel = 'Fournisseurs de factures';
 
-    protected static ?string $navigationGroup = 'Configuration';
+    protected static ?string $navigationGroup = 'Partenaires';
+
+    protected static ?string $modelLabel = 'fournisseur de factures';
+
+    protected static ?string $pluralModelLabel = 'fournisseurs de factures';
+
+    protected static ?int $navigationSort = 30;
 
     public static function form(Form $form): Form
     {
         return $form->columns(2)->schema([
             Forms\Components\Select::make('type')
                 ->label('Type')
-                ->options(array_column(BillProviderType::cases(), 'value', 'value'))
+                ->options(BillProviderType::class)
                 ->required()
                 ->unique(ignoreRecord: true)
                 ->disabled(fn (string $operation) => $operation === 'edit'),

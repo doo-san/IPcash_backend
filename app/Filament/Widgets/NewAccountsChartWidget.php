@@ -29,6 +29,18 @@ class NewAccountsChartWidget extends ChartWidget
         ));
     }
 
+    // Axe à partir de zéro, en entiers : sans données, Chart.js traçait une
+    // ligne plate au milieu d'un axe de -1 à 1.
+    protected function getOptions(): array
+    {
+        return [
+            'plugins' => ['legend' => ['display' => false]],
+            'scales' => [
+                'y' => ['beginAtZero' => true, 'suggestedMax' => 5, 'ticks' => ['precision' => 0]],
+            ],
+        ];
+    }
+
     protected function getType(): string
     {
         return 'line';

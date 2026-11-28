@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\PromoCodeResource\Pages;
+use App\Filament\Support\FrenchResourceLabels;
 use App\Models\PromoCode;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -14,13 +15,21 @@ use Filament\Tables\Table;
 // Flutter (écran IPchange) mais qui ne menait nulle part.
 class PromoCodeResource extends Resource
 {
+    use FrenchResourceLabels;
+
     protected static ?string $model = PromoCode::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-gift';
 
     protected static ?string $navigationLabel = 'Codes promo';
 
-    protected static ?string $navigationGroup = 'Configuration';
+    protected static ?string $navigationGroup = 'Tarifs';
+
+    protected static ?string $modelLabel = 'code promo';
+
+    protected static ?string $pluralModelLabel = 'codes promo';
+
+    protected static ?int $navigationSort = 30;
 
     public static function form(Form $form): Form
     {

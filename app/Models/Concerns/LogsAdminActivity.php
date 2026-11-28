@@ -31,6 +31,12 @@ use Illuminate\Database\Eloquent\Model;
  */
 trait LogsAdminActivity
 {
+    // Décision métier lisible à inscrire au journal à la place du simple
+    // « updated » (« KYC approuvé », « Palier relevé de 1 à 2 : motif… »).
+    // Posée par l'action du back-office juste avant `save()`, consommée par
+    // l'écriture suivante.
+    public ?string $auditDescription = null;
+
     protected static function bootLogsAdminActivity(): void
     {
         static::created(fn (Model $model) => static::recordAdminActivity($model, 'created'));
@@ -71,11 +77,14 @@ trait LogsAdminActivity
             ];
         }
 
+        $description = $model->auditDescription ?? $event;
+        $model->auditDescription = null;
+
         activity('admin')
             ->causedBy(auth()->user())
             ->performedOn($model)
             ->withProperties($properties)
             ->event($event)
-            ->log($event);
+            ->log($description);
     }
 }

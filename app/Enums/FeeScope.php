@@ -2,7 +2,9 @@
 
 namespace App\Enums;
 
-enum FeeScope: string
+use Filament\Support\Contracts\HasLabel;
+
+enum FeeScope: string implements HasLabel
 {
     case P2pTransfer = 'p2pTransfer';
     case CashIn = 'cashIn';
@@ -26,5 +28,10 @@ enum FeeScope: string
             self::ForeignExchange => 'IPchange (conversion devise)',
             self::Insurance => 'Assurance',
         };
+    }
+
+    public function getLabel(): string
+    {
+        return $this->label();
     }
 }

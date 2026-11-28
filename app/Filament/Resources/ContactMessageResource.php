@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\ContactMessageResource\Pages;
+use App\Filament\Support\FrenchResourceLabels;
 use App\Models\ContactMessage;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -17,13 +18,21 @@ use Filament\Tables\Table;
 // ContactController) — jamais créés depuis l'admin, uniquement consultés.
 class ContactMessageResource extends Resource
 {
+    use FrenchResourceLabels;
+
     protected static ?string $model = ContactMessage::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-envelope';
 
     protected static ?string $navigationLabel = 'Messages de contact';
 
-    protected static ?string $navigationGroup = 'Contenu';
+    protected static ?string $navigationGroup = 'Support';
+
+    protected static ?string $modelLabel = 'message de contact';
+
+    protected static ?string $pluralModelLabel = 'messages de contact';
+
+    protected static ?int $navigationSort = 20;
 
     public static function form(Form $form): Form
     {

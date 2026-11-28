@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\ExchangeRateResource\Pages;
+use App\Filament\Support\FrenchResourceLabels;
 use App\Models\ExchangeRate;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -19,13 +20,21 @@ use Filament\Tables\Table;
 // indicatif, sans lien avec cette table.
 class ExchangeRateResource extends Resource
 {
+    use FrenchResourceLabels;
+
     protected static ?string $model = ExchangeRate::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-arrows-right-left';
 
     protected static ?string $navigationLabel = 'Taux de change';
 
-    protected static ?string $navigationGroup = 'Configuration';
+    protected static ?string $navigationGroup = 'Tarifs';
+
+    protected static ?string $modelLabel = 'taux de change';
+
+    protected static ?string $pluralModelLabel = 'taux de change';
+
+    protected static ?int $navigationSort = 20;
 
     public static function form(Form $form): Form
     {
@@ -62,24 +71,30 @@ class ExchangeRateResource extends Resource
                 Tables\Columns\TextColumn::make('name')->label('Nom')->searchable(),
                 Tables\Columns\TextColumn::make('rate_to_xof')
                     ->label('Taux vers XOF')
-                    ->numeric(decimalPlaces: 4)
+                    ->numeric(decimalPlaces: 4, decimalSeparator: ',', thousandsSeparator: "\u{202F}")
                     ->sortable(),
                 Tables\Columns\IconColumn::make('is_pegged_to_xof')
                     ->label('Arrimée')
                     ->boolean(),
+                // Un taux non arrimé qui n'a pas bougé depuis plus d'une
+                // semaine est signalé : il sert à convertir de l'argent réel.
                 Tables\Columns\TextColumn::make('updated_at')
                     ->label('Mis à jour')
                     ->dateTime('d/m/Y H:i')
+                    ->description(fn (ExchangeRate $record) => ! $record->is_pegged_to_xof && $record->updated_at->lt(now()->subWeek())
+                        ? 'À vérifier : '.$record->updated_at->diffForHumans()
+                        : null)
+                    ->color(fn (ExchangeRate $record) => ! $record->is_pegged_to_xof && $record->updated_at->lt(now()->subWeek())
+                        ? 'warning'
+                        : null)
                     ->sortable(),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
-                ]),
-            ]);
+            // Pas de suppression groupée : ces réglages fixent des prix, des
+            // taux ou des textes légaux ; on les retire un par un.
+            ->bulkActions([]);
     }
 
     public static function getPages(): array

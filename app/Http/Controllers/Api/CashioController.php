@@ -18,6 +18,7 @@ use App\Models\FeeRule;
 use App\Models\MobileMoneyProvider;
 use App\Models\PromoCode;
 use App\Models\Transaction;
+use App\Services\Accounts\AccountLimits;
 use App\Services\OrangeMoney\OrangeMoneyClient;
 use App\Services\OrangeMoney\OrangeMoneyWebhookToken;
 use App\Services\Wave\WaveClient;
@@ -86,6 +87,10 @@ class CashioController extends Controller
         }
         if ($existing) {
             return response()->json((new TransactionResource($existing))->resolve(), 202);
+        }
+
+        if ($refusal = app(AccountLimits::class)->checkIncoming($account, $creditedXof)) {
+            return $refusal;
         }
 
         // Orange Money et Wave sont les seuls opérateurs mobile money
@@ -311,6 +316,10 @@ class CashioController extends Controller
         }
         if ($existing) {
             return response()->json((new TransactionResource($existing))->resolve(), 202);
+        }
+
+        if ($refusal = app(AccountLimits::class)->checkOutgoing($account, $totalXof)) {
+            return $refusal;
         }
 
         // Wave est le seul opérateur mobile money avec un retrait réellement

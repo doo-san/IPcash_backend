@@ -6,6 +6,7 @@ use App\Enums\KycVerificationStatus;
 use App\Filament\Resources\AccountResource\Pages;
 use App\Filament\Resources\AccountResource\RelationManagers;
 use App\Models\Account;
+use App\Services\Accounts\AccountLimits;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Infolists\Components\Section;
@@ -127,6 +128,9 @@ class AccountResource extends Resource
                     ->attribute('closed_at')
                     ->trueLabel('Comptes clôturés')
                     ->falseLabel('Comptes ouverts'),
+                Tables\Filters\Filter::make('limit_upgrade_requested')
+                    ->label('Déplafonnement demandé')
+                    ->query(fn ($query) => $query->whereNotNull('limit_upgrade_requested_tier')),
                 Tables\Filters\SelectFilter::make('kyc_status')
                     ->label('Statut KYC')
                     ->options(array_combine(
@@ -170,6 +174,17 @@ class AccountResource extends Resource
                     TextEntry::make('balance_xof')
                         ->label('Solde')
                         ->formatStateUsing(fn (int $state) => number_format($state, 0, ',', ' ').' F'),
+                    TextEntry::make('limit_tier')
+                        ->label('Plafond')
+                        ->formatStateUsing(fn (int $state) => "Palier {$state} : ".number_format(
+                            AccountLimits::tiers()[$state] ?? 0, 0, ',', ' ',
+                        ).' F'),
+                    TextEntry::make('limit_upgrade_requested_tier')
+                        ->label('Déplafonnement demandé')
+                        ->placeholder('—')
+                        ->formatStateUsing(fn (int $state) => "Palier {$state} : ".number_format(
+                            AccountLimits::tiers()[$state] ?? 0, 0, ',', ' ',
+                        ).' F'),
                     TextEntry::make('created_at')->label('Inscrit le')->dateTime('d/m/Y'),
                     TextEntry::make('block_status')
                         ->label('Blocage')

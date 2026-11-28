@@ -6,6 +6,7 @@ use App\Filament\Resources\AccountResource;
 use App\Models\Account;
 use App\Services\Accounts\AccountClosureBlockedException;
 use App\Services\Accounts\AccountClosureService;
+use App\Services\Accounts\AccountLimits;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
@@ -33,6 +34,76 @@ class AccountActionsWidget extends Widget implements HasActions, HasForms
     protected static string $view = 'filament.resources.account-resource.widgets.account-actions-widget';
 
     protected int|string|array $columnSpan = 'full';
+
+    // Déplafonnement : seul un super_admin accorde ou refuse le palier demandé
+    // par le client, ou change le palier directement (après un contrôle
+    // complémentaire hors application, par exemple).
+    public function approveLimitUpgradeAction(): Action
+    {
+        return Action::make('approveLimitUpgrade')
+            ->label('Accorder le déplafonnement')
+            ->icon('heroicon-o-arrow-trending-up')
+            ->color('success')
+            ->visible(fn () => auth()->user()->isSuperAdmin() && $this->record->limit_upgrade_requested_tier !== null)
+            ->requiresConfirmation()
+            ->modalDescription(fn () => 'Le plafond passera à '.number_format(
+                AccountLimits::tiers()[$this->record->limit_upgrade_requested_tier] ?? 0, 0, ',', ' ',
+            ).' F.')
+            ->action(function () {
+                $this->record->forceFill([
+                    'limit_tier' => $this->record->limit_upgrade_requested_tier,
+                    'limit_upgrade_requested_tier' => null,
+                    'limit_upgrade_requested_at' => null,
+                ])->save();
+
+                Notification::make()->title('Plafond relevé')->success()->send();
+            });
+    }
+
+    public function rejectLimitUpgradeAction(): Action
+    {
+        return Action::make('rejectLimitUpgrade')
+            ->label('Refuser le déplafonnement')
+            ->icon('heroicon-o-x-mark')
+            ->color('gray')
+            ->visible(fn () => auth()->user()->isSuperAdmin() && $this->record->limit_upgrade_requested_tier !== null)
+            ->requiresConfirmation()
+            ->action(function () {
+                $this->record->forceFill([
+                    'limit_upgrade_requested_tier' => null,
+                    'limit_upgrade_requested_at' => null,
+                ])->save();
+
+                Notification::make()->title('Demande de déplafonnement refusée')->success()->send();
+            });
+    }
+
+    public function changeLimitTierAction(): Action
+    {
+        return Action::make('changeLimitTier')
+            ->label('Changer le palier')
+            ->icon('heroicon-o-adjustments-vertical')
+            ->color('gray')
+            ->visible(fn () => auth()->user()->isSuperAdmin())
+            ->form([
+                Forms\Components\Select::make('limit_tier')
+                    ->label('Palier')
+                    ->options(collect(AccountLimits::tiers())->mapWithKeys(
+                        fn (int $cap, int $tier) => [$tier => "Palier {$tier} : ".number_format($cap, 0, ',', ' ').' F'],
+                    )->all())
+                    ->default(fn () => $this->record->limit_tier)
+                    ->required(),
+            ])
+            ->action(function (array $data) {
+                $this->record->forceFill([
+                    'limit_tier' => (int) $data['limit_tier'],
+                    'limit_upgrade_requested_tier' => null,
+                    'limit_upgrade_requested_at' => null,
+                ])->save();
+
+                Notification::make()->title('Palier mis à jour')->success()->send();
+            });
+    }
 
     public function unlockAction(): Action
     {

@@ -18,6 +18,7 @@ use App\Models\Account;
 use App\Models\FeeRule;
 use App\Models\InsurancePlan;
 use App\Models\InsurancePolicy;
+use App\Services\Accounts\AccountLimits;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -94,6 +95,10 @@ class InsuranceController extends Controller
                     'code' => 'IDEMPOTENCY_CONFLICT',
                     'message' => 'Cette clé d\'idempotence a déjà été utilisée avec des paramètres différents.',
                 ], 409);
+        }
+
+        if ($refusal = app(AccountLimits::class)->checkOutgoing($account, $totalXof)) {
+            return $refusal;
         }
 
         try {

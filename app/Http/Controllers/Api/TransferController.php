@@ -14,6 +14,7 @@ use App\Http\Requests\Transfer\QuoteRequest;
 use App\Http\Resources\TransactionResource;
 use App\Models\Account;
 use App\Models\FeeRule;
+use App\Services\Accounts\AccountLimits;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -85,6 +86,11 @@ class TransferController extends Controller
         }
         if ($existing) {
             return response()->json((new TransactionResource($existing))->resolve(), 202);
+        }
+
+        $limits = app(AccountLimits::class);
+        if ($refusal = $limits->checkOutgoing($account, $totalXof) ?? $limits->checkRecipient($recipient, $amountXof)) {
+            return $refusal;
         }
 
         $reference = 'TRF-'.strtoupper(Str::random(10));

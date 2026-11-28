@@ -61,6 +61,8 @@ Route::middleware(['auth:sanctum', 'account.notBlocked', 'maintenance'])->group(
     Route::prefix('accounts/me')->group(function () {
         Route::get('/', [AccountController::class, 'me']);
         Route::get('balance', [AccountController::class, 'balance']);
+        Route::get('limits', [AccountController::class, 'limits']);
+        Route::post('limits/upgrade-request', [AccountController::class, 'requestLimitUpgrade']);
     });
 
     Route::prefix('transactions')->group(function () {

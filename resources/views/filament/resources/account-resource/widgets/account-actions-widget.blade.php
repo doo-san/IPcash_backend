@@ -31,5 +31,21 @@
         </div>
     </x-filament::section>
 
+    <x-filament::section heading="Plafonds" class="mt-6">
+        <div class="flex flex-wrap gap-3">
+            @if ($this->approveLimitUpgradeAction->isVisible())
+                {{ $this->approveLimitUpgradeAction }}
+            @endif
+
+            @if ($this->rejectLimitUpgradeAction->isVisible())
+                {{ $this->rejectLimitUpgradeAction }}
+            @endif
+
+            @if ($this->changeLimitTierAction->isVisible())
+                {{ $this->changeLimitTierAction }}
+            @endif
+        </div>
+    </x-filament::section>
+
     <x-filament-actions::modals />
 </x-filament-widgets::widget>

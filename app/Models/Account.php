@@ -59,6 +59,9 @@ class Account extends Model
             'closed_at' => 'datetime',
             'notifications_enabled' => 'boolean',
             'biometric_enabled' => 'boolean',
+            'limit_tier' => 'integer',
+            'limit_upgrade_requested_tier' => 'integer',
+            'limit_upgrade_requested_at' => 'datetime',
         ];
     }
 

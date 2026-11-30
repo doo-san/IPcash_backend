@@ -115,7 +115,7 @@ class CashioFlowTest extends TestCase
         $this->assertSame(5000, $account->fresh()->balance_xof);
     }
 
-    public function test_cashin_deducts_the_admin_configured_fee_from_the_credited_amount(): void
+    public function test_a_deposit_is_never_charged_even_if_a_deposit_fee_rule_exists(): void
     {
         FeeRule::create(['scope' => 'cashIn', 'type' => 'percent', 'value' => 100]); // 1 %
         $account = $this->account('+221771111111', 0);
@@ -124,8 +124,9 @@ class CashioFlowTest extends TestCase
             'providerId' => 'orange-money', 'sourcePhoneNumber' => '+221771111111', 'amountXof' => 5000,
         ], $this->authHeader($account))->assertStatus(202)->json();
 
-        $this->assertSame(4950, $response['amountXof']);
-        $this->assertSame(4950, $account->fresh()->balance_xof);
+        $this->assertSame(5000, $response['amountXof']);
+        $this->assertSame(5000, $account->fresh()->balance_xof);
+        $this->assertSame(0, $account->transactions()->sole()->fee_xof);
     }
 
     private function orangeMoneyProvider(): MobileMoneyProvider
@@ -414,18 +415,31 @@ class CashioFlowTest extends TestCase
         $this->assertSame(5960, $account->fresh()->balance_xof);
     }
 
-    public function test_a_valid_promo_code_reduces_the_fee_and_is_redeemed(): void
+    public function test_a_valid_promo_code_reduces_the_withdrawal_fee_and_is_redeemed(): void
     {
-        FeeRule::create(['scope' => 'cashIn', 'type' => 'fixed', 'value' => 200]);
+        FeeRule::create(['scope' => 'cashOut', 'type' => 'fixed', 'value' => 200]);
+        $promo = PromoCode::create(['code' => 'BIENVENUE', 'discount_type' => 'fixed', 'discount_value' => 200]);
+        $account = $this->account('+221771111111', 10000);
+
+        $response = $this->postJson('/api/cashout', [
+            'providerId' => 'orange-money', 'amountXof' => 4000, 'pin' => '123456', 'promoCode' => 'bienvenue',
+        ], $this->authHeader($account))->assertStatus(202)->json();
+
+        $this->assertSame(-4000, $response['amountXof']); // frais de 200 entièrement annulés par le code
+        $this->assertSame(1, $promo->fresh()->redemptions_count);
+    }
+
+    public function test_a_promo_code_on_a_free_deposit_is_not_used_up(): void
+    {
         $promo = PromoCode::create(['code' => 'BIENVENUE', 'discount_type' => 'fixed', 'discount_value' => 200]);
         $account = $this->account('+221771111111', 0);
 
-        $response = $this->postJson('/api/cashin', [
+        $this->postJson('/api/cashin', [
             'providerId' => 'orange-money', 'sourcePhoneNumber' => '+221771111111', 'amountXof' => 5000, 'promoCode' => 'bienvenue',
-        ], $this->authHeader($account))->assertStatus(202)->json();
+        ], $this->authHeader($account))->assertStatus(202);
 
-        $this->assertSame(5000, $response['amountXof']); // frais de 200 entièrement annulés par le code
-        $this->assertSame(1, $promo->fresh()->redemptions_count);
+        $this->assertSame(5000, $account->fresh()->balance_xof);
+        $this->assertSame(0, (int) $promo->fresh()->redemptions_count);
     }
 
     public function test_an_invalid_promo_code_is_rejected_explicitly(): void

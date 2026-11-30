@@ -39,9 +39,12 @@ class FeeRuleResource extends Resource
         return $form->columns(2)->schema([
             Forms\Components\Select::make('scope')
                 ->label('Opération')
+                // Pas de frais de dépôt : les dépôts sont toujours gratuits.
                 ->options(collect(FeeScope::cases())
+                    ->reject(fn (FeeScope $c) => $c === FeeScope::CashIn)
                     ->mapWithKeys(fn (FeeScope $c) => [$c->value => $c->label()])
                     ->all())
+                ->notIn([FeeScope::CashIn->value])
                 ->required()
                 ->unique(ignoreRecord: true),
             Forms\Components\Select::make('type')

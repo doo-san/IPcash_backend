@@ -34,15 +34,15 @@ class CashioQuoteTest extends TestCase
             + ($idempotent ? ['Idempotency-Key' => (string) Str::uuid()] : []);
     }
 
-    public function test_a_deposit_quote_shows_the_fee_withheld_and_the_amount_credited(): void
+    public function test_a_deposit_quote_is_always_free(): void
     {
-        FeeRule::create(['scope' => 'cashIn', 'type' => 'percent', 'value' => 100]); // 1 %
+        FeeRule::create(['scope' => 'cashIn', 'type' => 'percent', 'value' => 100]); // 1 %, sans effet
 
         $this->postJson('/api/cashio/quote', ['direction' => 'cashIn', 'amountXof' => 5000], $this->headers($this->account()))
             ->assertOk()
             ->assertExactJson([
-                'direction' => 'cashIn', 'amountXof' => 5000, 'feeXof' => 50,
-                'debitedXof' => 5000, 'receivedXof' => 4950,
+                'direction' => 'cashIn', 'amountXof' => 5000, 'feeXof' => 0,
+                'debitedXof' => 5000, 'receivedXof' => 5000,
             ]);
     }
 
@@ -57,28 +57,28 @@ class CashioQuoteTest extends TestCase
 
     public function test_the_quoted_fee_is_the_fee_actually_charged(): void
     {
-        FeeRule::create(['scope' => 'cashIn', 'type' => 'percent', 'value' => 150]);
-        $account = $this->account();
+        FeeRule::create(['scope' => 'cashOut', 'type' => 'percent', 'value' => 150]);
+        $account = $this->account(balance: 20000);
 
-        $quote = $this->postJson('/api/cashio/quote', ['direction' => 'cashIn', 'amountXof' => 7000], $this->headers($account))->json();
-        $this->postJson('/api/cashin', [
-            'providerId' => 'orange-money', 'sourcePhoneNumber' => '+221771111111', 'amountXof' => 7000,
+        $quote = $this->postJson('/api/cashio/quote', ['direction' => 'cashOut', 'amountXof' => 7000], $this->headers($account))->json();
+        $this->postJson('/api/cashout', [
+            'providerId' => 'orange-money', 'amountXof' => 7000, 'pin' => '123456',
         ], $this->headers($account, idempotent: true))->assertStatus(202);
 
-        $this->assertSame($quote['receivedXof'], $account->fresh()->balance_xof);
+        $this->assertSame(20000 - $quote['debitedXof'], $account->fresh()->balance_xof);
         $this->assertSame($quote['feeXof'], Transaction::sole()->fee_xof);
     }
 
     public function test_a_valid_promo_code_lowers_the_quoted_fee_without_being_used(): void
     {
-        FeeRule::create(['scope' => 'cashIn', 'type' => 'fixed', 'value' => 300]);
+        FeeRule::create(['scope' => 'cashOut', 'type' => 'fixed', 'value' => 300]);
         $promo = PromoCode::create([
             'code' => 'BIENVENUE', 'discount_type' => 'fixed', 'discount_value' => 100, 'is_active' => true,
         ]);
 
-        $this->postJson('/api/cashio/quote', ['direction' => 'cashIn', 'amountXof' => 5000, 'promoCode' => 'bienvenue'], $this->headers($this->account()))
+        $this->postJson('/api/cashio/quote', ['direction' => 'cashOut', 'amountXof' => 5000, 'promoCode' => 'bienvenue'], $this->headers($this->account()))
             ->assertOk()
-            ->assertJson(['feeXof' => 200, 'receivedXof' => 4800]);
+            ->assertJson(['feeXof' => 200, 'debitedXof' => 5200]);
 
         $this->assertSame(0, (int) $promo->fresh()->redemptions_count);
     }

@@ -21,7 +21,7 @@ enum FeeScope: string implements HasLabel
     {
         return match ($this) {
             self::P2pTransfer => 'Transfert P2P',
-            self::CashIn => 'Dépôt mobile money',
+            self::CashIn => 'Dépôt mobile money (toujours gratuit, règle sans effet)',
             self::CashOut => 'Retrait mobile money',
             self::BillPayment => 'Paiement de facture',
             self::CardTopUp => 'Recharge de carte',

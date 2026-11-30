@@ -47,11 +47,11 @@ class AdminFeeRulePercentInputTest extends TestCase
     {
         Livewire::actingAs($this->admin)
             ->test(CreateFeeRule::class)
-            ->fillForm(['scope' => 'cashIn', 'type' => 'fixed', 'value' => 200])
+            ->fillForm(['scope' => 'cashOut', 'type' => 'fixed', 'value' => 200])
             ->call('create')
             ->assertHasNoFormErrors();
 
-        $rule = FeeRule::where('scope', 'cashIn')->firstOrFail();
+        $rule = FeeRule::where('scope', 'cashOut')->firstOrFail();
         $this->assertSame(200, $rule->value);
     }
 

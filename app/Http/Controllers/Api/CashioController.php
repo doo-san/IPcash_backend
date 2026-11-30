@@ -43,22 +43,24 @@ use Throwable;
 // (`cashoutViaWave`, API Payout) ; Orange Money n'a que le dépôt pour
 // l'instant (pas de documentation de retrait fournie).
 //
-// Frais (FeeRule, scopes cashIn/cashOut) : 0 par défaut tant qu'aucune
-// règle active n'existe pour le scope (voir FeeRule::computeFor) — même
-// branchement que `p2pTransfer` dans TransferController, jusqu'ici le
-// seul scope réellement lu malgré les 5 proposés dans l'admin. Sur un
-// cash-in, les frais sont déduits du montant crédité (l'opérateur mobile
-// money prélève sa part avant que l'argent n'entre sur le solde IPCash) ;
-// sur un cash-out, ils s'ajoutent au montant débité (même logique que
-// `totalXof` pour un transfert P2P).
+// Frais : les dépôts sont toujours gratuits (décision produit), quelle que
+// soit la règle enregistrée dans l'admin — l'admin ne permet d'ailleurs plus
+// d'en créer pour les dépôts (FeeRuleResource). Les retraits suivent la
+// règle `cashOut` (FeeRule::computeFor, 0 sans règle active) : les frais
+// s'ajoutent au montant débité, même logique que `totalXof` pour un
+// transfert P2P.
 //
-// Code promo (PromoCode) : réduit les frais calculés ci-dessus — champ
+// Code promo (PromoCode) : réduit les frais calculés ci-dessus ; sans frais
+// à réduire (dépôt), il est vérifié mais pas consommé — champ
 // `promoCode` existant côté app (`CashioSwitchFlowController`) mais
 // jusqu'ici jamais transmis nulle part, table admin sans aucun effet
 // (aucun endpoint dédié). Un code inconnu/expiré/épuisé renvoie une
 // erreur explicite plutôt que d'être silencieusement ignoré.
 class CashioController extends Controller
 {
+    // Les dépôts ne comportent aucun frais (décision produit).
+    private const DEPOSIT_FEE_XOF = 0;
+
     use HandlesIdempotency;
     use LocksRowsForUpdate;
     use RecordsPendingIntegration;
@@ -81,7 +83,7 @@ class CashioController extends Controller
 
         $promo = $this->resolvePromoCode(
             $data['promoCode'] ?? null,
-            FeeRule::computeFor($isCashIn ? FeeScope::CashIn : FeeScope::CashOut, $amountXof),
+            $isCashIn ? self::DEPOSIT_FEE_XOF : FeeRule::computeFor(FeeScope::CashOut, $amountXof),
         );
         if ($promo instanceof JsonResponse) {
             return $promo;
@@ -107,7 +109,7 @@ class CashioController extends Controller
         if ($violation = $this->providerLimitViolation($data['providerId'], $amountXof)) {
             return $violation;
         }
-        $feeXof = FeeRule::computeFor(FeeScope::CashIn, $amountXof);
+        $feeXof = self::DEPOSIT_FEE_XOF;
 
         $promo = $this->resolvePromoCode($data['promoCode'] ?? null, $feeXof);
         if ($promo instanceof JsonResponse) {
@@ -540,6 +542,12 @@ class CashioController extends Controller
         $promo = PromoCode::find(Str::upper($code));
         if (! $promo || ! $promo->isValidNow()) {
             return response()->json(['code' => 'PROMO_CODE_INVALID', 'message' => 'Ce code promo est invalide ou n\'est plus utilisable.'], 400);
+        }
+
+        // Rien à réduire (dépôt gratuit, retrait sans frais) : le code reste
+        // disponible pour une opération qui en a.
+        if ($feeXof === 0) {
+            return [null, 0];
         }
 
         $discount = $promo->discount_type === 'percent'

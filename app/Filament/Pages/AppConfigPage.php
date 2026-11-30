@@ -71,6 +71,9 @@ class AppConfigPage extends Page implements HasForms
                         ->numeric()
                         ->integer()
                         ->minValue($field['min'] ?? 0)
+                        ->maxValue($field['max'] ?? null)
+                        ->when(isset($field['gt']), fn (TextInput $input) => $input->gt($field['gt']))
+                        ->helperText($field['help'] ?? null)
                         ->required(),
                     default => TextInput::make($key)->label($field['label']),
                 };

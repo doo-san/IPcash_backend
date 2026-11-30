@@ -33,10 +33,6 @@ class AuthController extends Controller
 
     private const REFRESH_TOKEN_TTL_DAYS = 30;
 
-    private const MAX_PIN_ATTEMPTS = 5;
-
-    private const LOCKOUT_MINUTES = 15;
-
     public function registerPhone(RegisterPhoneRequest $request): JsonResponse
     {
         $data = $request->validated();
@@ -163,10 +159,10 @@ class AuthController extends Controller
         if (! Hash::check($data['pin'], $account->pin_hash)) {
             $account->increment('failed_pin_attempts');
 
-            if ($account->failed_pin_attempts >= self::MAX_PIN_ATTEMPTS) {
+            if ($account->failed_pin_attempts >= (int) config('accounts.pin_max_attempts')) {
                 // `locked_until` non fillable (même raison que `pin_hash`) —
                 // assignation directe.
-                $account->locked_until = now()->addMinutes(self::LOCKOUT_MINUTES);
+                $account->locked_until = now()->addMinutes((int) config('accounts.pin_lockout_minutes'));
                 $account->save();
 
                 return $this->error(423, 'ACCOUNT_LOCKED', 'Compte verrouillé — trop de tentatives échouées.');

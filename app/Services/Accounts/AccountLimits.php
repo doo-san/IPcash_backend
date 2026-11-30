@@ -6,6 +6,7 @@ use App\Enums\TransactionStatus;
 use App\Enums\TransactionType;
 use App\Models\Account;
 use App\Models\ExchangeRate;
+use App\Support\AppConfig;
 use Illuminate\Http\JsonResponse;
 
 // Plafonds par palier (config/limits.php). Deux bornes, toutes deux égales au
@@ -31,9 +32,22 @@ class AccountLimits
         TransactionType::InsuranceRefund,
     ];
 
+    /**
+     * Plafond de chaque palier, réglé dans l'admin (défauts : config/limits.php),
+     * jamais au-dessus du plafond légal BCEAO, même si une valeur hors bornes
+     * a été enregistrée sans passer par le formulaire.
+     *
+     * @return array<int, int>
+     */
     public static function tiers(): array
     {
-        return config('limits.tiers');
+        $legalMax = (int) config('limits.regulatory_max_holdings_xof');
+        $tiers = [];
+        foreach (array_keys(config('limits.tiers')) as $tier) {
+            $tiers[$tier] = min(AppConfig::int("limit_tier_{$tier}_xof"), $legalMax);
+        }
+
+        return $tiers;
     }
 
     public static function maxTier(): int

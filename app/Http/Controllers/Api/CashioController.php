@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\Concerns\RecordsPendingIntegration;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Cashio\AmountOnlyRequest;
 use App\Http\Requests\Cashio\CashinRequest;
+use App\Http\Requests\Cashio\CashioQuoteRequest;
 use App\Http\Requests\Cashio\CashoutRequest;
 use App\Http\Resources\TransactionResource;
 use App\Models\Account;
@@ -61,6 +62,40 @@ class CashioController extends Controller
     use HandlesIdempotency;
     use LocksRowsForUpdate;
     use RecordsPendingIntegration;
+
+    // Devis d'un dépôt ou d'un retrait, affiché avant la validation (règle
+    // « les frais et le montant reçu sont visibles avant de confirmer ») :
+    // mêmes frais (FeeRule), même remise promo et mêmes bornes d'opérateur
+    // que cashin/cashout, sans rien créer ni consommer.
+    // Dépôt : les frais sont retenus sur le montant versé.
+    // Retrait : ils s'ajoutent au montant débité du compte.
+    public function quote(CashioQuoteRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+        $amountXof = (int) $data['amountXof'];
+        $isCashIn = $data['direction'] === 'cashIn';
+
+        if (! empty($data['providerId']) && ($violation = $this->providerLimitViolation($data['providerId'], $amountXof))) {
+            return $violation;
+        }
+
+        $promo = $this->resolvePromoCode(
+            $data['promoCode'] ?? null,
+            FeeRule::computeFor($isCashIn ? FeeScope::CashIn : FeeScope::CashOut, $amountXof),
+        );
+        if ($promo instanceof JsonResponse) {
+            return $promo;
+        }
+        [, $feeXof] = $promo;
+
+        return response()->json([
+            'direction' => $data['direction'],
+            'amountXof' => $amountXof,
+            'feeXof' => $feeXof,
+            'debitedXof' => $isCashIn ? $amountXof : $amountXof + $feeXof,
+            'receivedXof' => $isCashIn ? max(0, $amountXof - $feeXof) : $amountXof,
+        ]);
+    }
 
     public function cashin(CashinRequest $request): JsonResponse
     {

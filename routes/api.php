@@ -28,6 +28,8 @@ use Illuminate\Support\Facades\Route;
 // Réglages publics de l'app (maintenance, version minimale, limites, services),
 // lus avant la connexion — voir ConfigController.
 Route::get('config', [ConfigController::class, 'show']);
+// Pays proposés à la saisie du numéro de téléphone, donc avant la connexion.
+Route::get('providers/countries', [ProviderController::class, 'countries']);
 
 Route::prefix('auth')->group(function () {
     Route::post('register/phone', [AuthController::class, 'registerPhone'])
@@ -72,7 +74,6 @@ Route::middleware(['auth:sanctum', 'account.notBlocked', 'maintenance'])->group(
 
     Route::get('providers/mobile-money', [ProviderController::class, 'mobileMoney']);
     Route::get('providers/financial-institutions', [ProviderController::class, 'financialInstitutions']);
-    Route::get('providers/countries', [ProviderController::class, 'countries']);
 
     Route::prefix('profile')->group(function () {
         Route::get('/', [ProfileController::class, 'show']);
@@ -87,6 +88,9 @@ Route::middleware(['auth:sanctum', 'account.notBlocked', 'maintenance'])->group(
         Route::post('quote', [TransferController::class, 'quote']);
         Route::post('p2p', [TransferController::class, 'sendP2p'])->middleware(['kyc.verified', 'idempotency']);
     });
+
+    // Devis sans effet : ni clé d'idempotence ni mouvement d'argent.
+    Route::post('cashio/quote', [CashioController::class, 'quote'])->middleware(['kyc.verified', 'feature:cashio']);
 
     Route::middleware(['kyc.verified', 'idempotency'])->group(function () {
         Route::middleware('feature:cashio')->group(function () {
@@ -106,8 +110,10 @@ Route::middleware(['auth:sanctum', 'account.notBlocked', 'maintenance'])->group(
     });
     Route::middleware('feature:cashchange')->group(function () {
         Route::get('foreign-balances', [ForeignBalanceController::class, 'index']);
-        Route::get('exchange-rates', [ForeignBalanceController::class, 'exchangeRates']);
     });
+    // Hors `feature:cashchange` : l'app s'en sert aussi pour afficher les
+    // montants dans la devise choisie par le client, même sans sous-compte.
+    Route::get('exchange-rates', [ForeignBalanceController::class, 'exchangeRates']);
 
     Route::prefix('cards')->middleware('feature:card')->group(function () {
         Route::get('/', [CardController::class, 'index']);

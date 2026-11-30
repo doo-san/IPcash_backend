@@ -2,9 +2,12 @@
 
 namespace Tests\Feature\Api;
 
+use App\Filament\Pages\AppConfigPage;
 use App\Filament\Resources\AccountResource\Widgets\AccountActionsWidget;
 use App\Models\Account;
+use App\Models\AppSetting;
 use App\Models\User;
+use App\Services\Accounts\AccountLimits;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
@@ -12,8 +15,8 @@ use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 // Plafonds par palier : 200 000 F à l'ouverture, 2 000 000 F puis
-// 10 000 000 F après déplafonnement, sur le solde détenu comme sur le cumul
-// mensuel des opérations.
+// 4 000 000 F (plafond légal BCEAO) après déplafonnement, sur le solde détenu
+// comme sur le cumul mensuel des opérations. Réglables dans l'admin.
 class AccountLimitsTest extends TestCase
 {
     use RefreshDatabase;
@@ -201,5 +204,46 @@ class AccountLimitsTest extends TestCase
         Livewire::actingAs($support)
             ->test(AccountActionsWidget::class, ['record' => $account])
             ->assertActionHidden('approveLimitUpgrade');
+    }
+
+    public function test_the_top_tier_matches_the_bceao_legal_ceiling(): void
+    {
+        $this->assertSame([1 => 200000, 2 => 2000000, 3 => 4000000], AccountLimits::tiers());
+    }
+
+    public function test_tier_caps_set_in_the_admin_apply_to_the_api(): void
+    {
+        AppSetting::query()->updateOrCreate(['key' => 'limit_tier_1_xof'], ['value' => '300000']);
+        $account = $this->account('+221771111111', 250000);
+
+        $this->getJson('/api/accounts/me/limits', $this->headers($account))
+            ->assertOk()
+            ->assertJsonPath('capXof', 300000);
+    }
+
+    public function test_a_stored_cap_above_the_legal_ceiling_is_never_applied(): void
+    {
+        AppSetting::query()->updateOrCreate(['key' => 'limit_tier_3_xof'], ['value' => '10000000']);
+
+        $this->assertSame(4000000, AccountLimits::tiers()[3]);
+    }
+
+    public function test_the_admin_form_refuses_a_cap_above_the_legal_ceiling_or_out_of_order(): void
+    {
+        $admin = tap(User::factory()->create(), fn ($u) => $u->assignRole(Role::findOrCreate('super_admin')));
+
+        Livewire::actingAs($admin)
+            ->test(AppConfigPage::class)
+            ->set('data.limit_tier_3_xof', 10000000)
+            ->call('save')
+            ->assertHasErrors(['data.limit_tier_3_xof']);
+
+        Livewire::actingAs($admin)
+            ->test(AppConfigPage::class)
+            ->set('data.limit_tier_2_xof', 100000)
+            ->call('save')
+            ->assertHasErrors(['data.limit_tier_2_xof']);
+
+        $this->assertNull(AppSetting::query()->where('key', 'limit_tier_3_xof')->value('value'));
     }
 }

@@ -83,6 +83,10 @@ class AppConfig
             'limits' => [
                 'transferMinAmountXof' => self::int('transfer_min_amount_xof'),
             ],
+            'security' => [
+                'pinMaxAttempts' => (int) config('accounts.pin_max_attempts'),
+                'pinLockoutMinutes' => (int) config('accounts.pin_lockout_minutes'),
+            ],
             'features' => $features,
         ];
     }

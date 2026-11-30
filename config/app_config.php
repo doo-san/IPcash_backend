@@ -28,6 +28,33 @@ return [
                 'default' => 5,
                 'min' => 1,
             ],
+            // Plafonds des paliers (voir config/limits.php et AccountLimits) :
+            // strictement croissants et jamais au-dessus du plafond légal BCEAO.
+            'limit_tier_1_xof' => [
+                'label' => 'Plafond du palier 1 (F)',
+                'type' => 'integer',
+                'default' => 200_000,
+                'min' => 1,
+                'max' => 4_000_000,
+                'help' => "Solde détenu et cumul mensuel d'un compte à l'ouverture.",
+            ],
+            'limit_tier_2_xof' => [
+                'label' => 'Plafond du palier 2 (F)',
+                'type' => 'integer',
+                'default' => 2_000_000,
+                'min' => 1,
+                'max' => 4_000_000,
+                'gt' => 'limit_tier_1_xof',
+            ],
+            'limit_tier_3_xof' => [
+                'label' => 'Plafond du palier 3 (F)',
+                'type' => 'integer',
+                'default' => 4_000_000,
+                'min' => 1,
+                'max' => 4_000_000,
+                'gt' => 'limit_tier_2_xof',
+                'help' => 'Plafond légal BCEAO : 4 000 000 F par client identifié (Instruction n° 020 du 8 octobre 2026).',
+            ],
         ],
     ],
 

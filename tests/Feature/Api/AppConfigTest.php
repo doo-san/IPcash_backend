@@ -131,4 +131,19 @@ class AppConfigTest extends TestCase
             'providerId' => $provider->id, 'sourcePhoneNumber' => '+221771111111', 'amountXof' => 500,
         ], $this->headers($account))->assertStatus(202);
     }
+
+    public function test_config_shares_the_server_pin_lockout_rule_with_the_app(): void
+    {
+        $this->getJson('/api/config')
+            ->assertOk()
+            ->assertJsonPath('security', ['pinMaxAttempts' => 5, 'pinLockoutMinutes' => 15]);
+
+        // La règle annoncée est bien celle que la connexion applique.
+        $account = $this->account('+221771111111');
+        foreach (range(1, 4) as $attempt) {
+            $this->postJson('/api/auth/login', ['phoneNumber' => '+221771111111', 'pin' => '000000', 'deviceId' => 'd1'])->assertStatus(401);
+        }
+        $this->postJson('/api/auth/login', ['phoneNumber' => '+221771111111', 'pin' => '000000', 'deviceId' => 'd1'])->assertStatus(423);
+        $this->assertEqualsWithDelta(15, now()->diffInMinutes($account->fresh()->locked_until), 1);
+    }
 }

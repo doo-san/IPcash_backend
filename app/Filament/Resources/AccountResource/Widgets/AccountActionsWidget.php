@@ -50,12 +50,10 @@ class AccountActionsWidget extends Widget implements HasActions, HasForms
             ->requiresConfirmation()
             ->modalHeading('Accorder le déplafonnement')
             ->modalDescription(fn () => sprintf(
-                'Le plafond de %s passera du palier %d (%s) au palier %d (%s). Vérifiez l\'identité et l\'origine des fonds avant d\'accorder.',
+                'Le plafond de %s passera de « %s » à « %s ». Vérifiez l\'identité et l\'origine des fonds avant d\'accorder.',
                 $this->clientName(),
-                $this->record->limit_tier,
-                Xof::format(AccountLimits::tiers()[$this->record->limit_tier] ?? 0),
-                $this->record->limit_upgrade_requested_tier,
-                Xof::format(AccountLimits::tiers()[$this->record->limit_upgrade_requested_tier] ?? 0),
+                AccountLimits::tierLabel($this->record->limit_tier),
+                AccountLimits::tierLabel($this->record->limit_upgrade_requested_tier),
             ))
             ->form([
                 Forms\Components\Textarea::make('reason')
@@ -120,16 +118,15 @@ class AccountActionsWidget extends Widget implements HasActions, HasForms
             ->requiresConfirmation()
             ->modalHeading('Changer le palier')
             ->modalDescription(fn () => sprintf(
-                'Palier actuel de %s : %d (%s). Une éventuelle demande en cours est close par ce changement.',
+                'Palier actuel de %s : %s. Une éventuelle demande en cours est close par ce changement.',
                 $this->clientName(),
-                $this->record->limit_tier,
-                Xof::format(AccountLimits::tiers()[$this->record->limit_tier] ?? 0),
+                AccountLimits::tierLabel($this->record->limit_tier),
             ))
             ->form([
                 Forms\Components\Select::make('limit_tier')
                     ->label('Nouveau palier')
-                    ->options(collect(AccountLimits::tiers())->mapWithKeys(
-                        fn (int $cap, int $tier) => [$tier => "Palier {$tier} : ".Xof::format($cap)],
+                    ->options(collect(config('limits.tiers'))->mapWithKeys(
+                        fn (int $tier) => [$tier => AccountLimits::tierLabel($tier)],
                     )->all())
                     ->default(fn () => $this->record->limit_tier)
                     ->different('current_tier')
@@ -156,24 +153,26 @@ class AccountActionsWidget extends Widget implements HasActions, HasForms
             });
     }
 
-    /** @return array{tier: int, cap: string, holdings: string, holdingsPercent: int, monthly: string, monthlyPercent: int, requestedTier: ?int, requestedCap: ?string, requestedAt: ?string} */
+    /** @return array{tier: int, holdingsCap: string, monthlyCap: string, holdings: string, holdingsPercent: int, monthly: string, monthlyPercent: int, requestedTier: ?int, requestedCap: ?string, requestedAt: ?string} */
     public function limitsSummary(): array
     {
         $limits = app(AccountLimits::class);
-        $cap = $limits->capXof($this->record);
+        $holdingsCap = $limits->holdingsCapXof($this->record);
+        $monthlyCap = $limits->monthlyCapXof($this->record);
         $holdings = $limits->holdingsXof($this->record);
         $monthly = $limits->monthlyVolumeXof($this->record);
         $requested = $this->record->limit_upgrade_requested_tier;
 
         return [
             'tier' => $this->record->limit_tier,
-            'cap' => Xof::format($cap),
+            'holdingsCap' => Xof::format($holdingsCap),
+            'monthlyCap' => Xof::format($monthlyCap),
             'holdings' => Xof::format($holdings),
-            'holdingsPercent' => $cap > 0 ? min(100, intdiv($holdings * 100, $cap)) : 0,
+            'holdingsPercent' => $holdingsCap > 0 ? min(100, intdiv($holdings * 100, $holdingsCap)) : 0,
             'monthly' => Xof::format($monthly),
-            'monthlyPercent' => $cap > 0 ? min(100, intdiv($monthly * 100, $cap)) : 0,
+            'monthlyPercent' => $monthlyCap > 0 ? min(100, intdiv($monthly * 100, $monthlyCap)) : 0,
             'requestedTier' => $requested,
-            'requestedCap' => $requested !== null ? Xof::format(AccountLimits::tiers()[$requested] ?? 0) : null,
+            'requestedCap' => $requested !== null ? AccountLimits::tierLabel($requested) : null,
             'requestedAt' => $this->record->limit_upgrade_requested_at?->format('d/m/Y à H:i'),
         ];
     }

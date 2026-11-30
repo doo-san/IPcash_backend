@@ -4,15 +4,17 @@ namespace App\Services\Accounts;
 
 use App\Enums\TransactionStatus;
 use App\Enums\TransactionType;
+use App\Filament\Support\Xof;
 use App\Models\Account;
 use App\Models\ExchangeRate;
 use App\Support\AppConfig;
 use Illuminate\Http\JsonResponse;
 
-// Plafonds par palier (config/limits.php). Deux bornes, toutes deux égales au
-// plafond du palier :
-// - le solde détenu : compte principal, poches, cartes et sous-comptes en
-//   devises convertis en XOF (les déplacements entre eux ne le changent pas) ;
+// Plafonds par palier (config/limits.php, montants réglés dans l'admin). Deux
+// bornes distinctes par palier :
+// - le solde maximum détenu : compte principal, poches, cartes et
+//   sous-comptes en devises convertis en XOF (les déplacements entre eux ne
+//   le changent pas) ;
 // - le cumul du mois calendaire : entrées et sorties d'argent, hors
 //   déplacements internes et conversions, opérations en attente comprises
 //   pour qu'une rafale de demandes ne contourne pas la limite.
@@ -33,33 +35,68 @@ class AccountLimits
     ];
 
     /**
-     * Plafond de chaque palier, réglé dans l'admin (défauts : config/limits.php),
-     * jamais au-dessus du plafond légal BCEAO, même si une valeur hors bornes
-     * a été enregistrée sans passer par le formulaire.
+     * Solde maximum de chaque palier, réglé dans l'admin, jamais au-dessus
+     * du plafond légal BCEAO même si une valeur hors bornes a été enregistrée
+     * sans passer par le formulaire.
      *
      * @return array<int, int>
      */
-    public static function tiers(): array
+    public static function holdingsCaps(): array
     {
-        $legalMax = (int) config('limits.regulatory_max_holdings_xof');
-        $tiers = [];
-        foreach (array_keys(config('limits.tiers')) as $tier) {
-            $tiers[$tier] = min(AppConfig::int("limit_tier_{$tier}_xof"), $legalMax);
-        }
+        return self::capsFor('holdings', (int) config('limits.regulatory_max_holdings_xof'));
+    }
 
-        return $tiers;
+    /**
+     * Cumul mensuel maximum de chaque palier, borné de la même façon.
+     *
+     * @return array<int, int>
+     */
+    public static function monthlyCaps(): array
+    {
+        return self::capsFor('monthly', (int) config('limits.regulatory_max_monthly_xof'));
+    }
+
+    /** « Palier 2 : 2 000 000 F détenus, 2 000 000 F par mois », pour l'admin. */
+    public static function tierLabel(int $tier): string
+    {
+        return sprintf(
+            'Palier %d : %s détenus, %s par mois',
+            $tier,
+            Xof::format(self::holdingsCaps()[$tier] ?? 0),
+            Xof::format(self::monthlyCaps()[$tier] ?? 0),
+        );
     }
 
     public static function maxTier(): int
     {
-        return max(array_keys(self::tiers()));
+        return max(config('limits.tiers'));
     }
 
-    public function capXof(Account $account): int
+    public function holdingsCapXof(Account $account): int
     {
-        $tiers = self::tiers();
+        return self::capOf(self::holdingsCaps(), $account);
+    }
 
-        return $tiers[$account->limit_tier] ?? $tiers[min(array_keys($tiers))];
+    public function monthlyCapXof(Account $account): int
+    {
+        return self::capOf(self::monthlyCaps(), $account);
+    }
+
+    /** @return array<int, int> */
+    private static function capsFor(string $kind, int $legalMax): array
+    {
+        $caps = [];
+        foreach (config('limits.tiers') as $tier) {
+            $caps[$tier] = min(AppConfig::int("limit_tier_{$tier}_{$kind}_xof"), $legalMax);
+        }
+
+        return $caps;
+    }
+
+    /** @param array<int, int> $caps */
+    private static function capOf(array $caps, Account $account): int
+    {
+        return $caps[$account->limit_tier] ?? $caps[min(array_keys($caps))];
     }
 
     public function holdingsXof(Account $account): int
@@ -92,7 +129,7 @@ class AccountLimits
     /** Argent qui sort du compte (transfert, retrait, paiement…). */
     public function checkOutgoing(Account $account, int $amountXof): ?JsonResponse
     {
-        if ($this->monthlyVolumeXof($account) + $amountXof > $this->capXof($account)) {
+        if ($this->monthlyVolumeXof($account) + $amountXof > $this->monthlyCapXof($account)) {
             return $this->refusal(self::LIMIT_EXCEEDED, 'Cette opération dépasse le plafond mensuel de votre compte.');
         }
 
@@ -102,11 +139,10 @@ class AccountLimits
     /** Argent qui entre sur le compte du client lui-même (dépôt, conversion). */
     public function checkIncoming(Account $account, int $amountXof): ?JsonResponse
     {
-        $cap = $this->capXof($account);
-        if ($this->holdingsXof($account) + $amountXof > $cap) {
+        if ($this->holdingsXof($account) + $amountXof > $this->holdingsCapXof($account)) {
             return $this->refusal(self::LIMIT_EXCEEDED, 'Ce montant ferait dépasser le solde maximum de votre compte.');
         }
-        if ($this->monthlyVolumeXof($account) + $amountXof > $cap) {
+        if ($this->monthlyVolumeXof($account) + $amountXof > $this->monthlyCapXof($account)) {
             return $this->refusal(self::LIMIT_EXCEEDED, 'Cette opération dépasse le plafond mensuel de votre compte.');
         }
 
@@ -116,9 +152,8 @@ class AccountLimits
     /** Argent reçu d'un autre client : on ne révèle rien du compte destinataire. */
     public function checkRecipient(Account $recipient, int $amountXof): ?JsonResponse
     {
-        $cap = $this->capXof($recipient);
-        if ($this->holdingsXof($recipient) + $amountXof > $cap
-            || $this->monthlyVolumeXof($recipient) + $amountXof > $cap) {
+        if ($this->holdingsXof($recipient) + $amountXof > $this->holdingsCapXof($recipient)
+            || $this->monthlyVolumeXof($recipient) + $amountXof > $this->monthlyCapXof($recipient)) {
             return $this->refusal(self::RECIPIENT_LIMIT_EXCEEDED, 'Le destinataire ne peut pas recevoir ce montant pour le moment.');
         }
 

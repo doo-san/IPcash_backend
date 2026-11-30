@@ -29,31 +29,56 @@ return [
                 'min' => 1,
             ],
             // Plafonds des paliers (voir config/limits.php et AccountLimits) :
-            // strictement croissants et jamais au-dessus du plafond légal BCEAO.
-            'limit_tier_1_xof' => [
-                'label' => 'Plafond du palier 1 (F)',
+            // solde maximum et cumul mensuel, chacun strictement croissant
+            // d'un palier à l'autre et jamais au-dessus du plafond légal BCEAO.
+            'limit_tier_1_holdings_xof' => [
+                'label' => 'Palier 1 : solde maximum (F)',
                 'type' => 'integer',
                 'default' => 200_000,
                 'min' => 1,
                 'max' => 4_000_000,
-                'help' => "Solde détenu et cumul mensuel d'un compte à l'ouverture.",
             ],
-            'limit_tier_2_xof' => [
-                'label' => 'Plafond du palier 2 (F)',
+            'limit_tier_1_monthly_xof' => [
+                'label' => 'Palier 1 : opérations par mois (F)',
+                'type' => 'integer',
+                'default' => 200_000,
+                'min' => 1,
+                'max' => 15_000_000,
+                'help' => "Cumul des entrées et sorties d'argent du mois calendaire.",
+            ],
+            'limit_tier_2_holdings_xof' => [
+                'label' => 'Palier 2 : solde maximum (F)',
                 'type' => 'integer',
                 'default' => 2_000_000,
                 'min' => 1,
                 'max' => 4_000_000,
-                'gt' => 'limit_tier_1_xof',
+                'gt' => 'limit_tier_1_holdings_xof',
             ],
-            'limit_tier_3_xof' => [
-                'label' => 'Plafond du palier 3 (F)',
+            'limit_tier_2_monthly_xof' => [
+                'label' => 'Palier 2 : opérations par mois (F)',
+                'type' => 'integer',
+                'default' => 2_000_000,
+                'min' => 1,
+                'max' => 15_000_000,
+                'gt' => 'limit_tier_1_monthly_xof',
+            ],
+            'limit_tier_3_holdings_xof' => [
+                'label' => 'Palier 3 : solde maximum (F)',
                 'type' => 'integer',
                 'default' => 4_000_000,
                 'min' => 1,
                 'max' => 4_000_000,
-                'gt' => 'limit_tier_2_xof',
-                'help' => 'Plafond légal BCEAO : 4 000 000 F par client identifié (Instruction n° 020 du 8 octobre 2026).',
+                'gt' => 'limit_tier_2_holdings_xof',
+                'help' => 'Plafond légal BCEAO : 4 000 000 F détenus par client identifié (Instruction n° 020 du 8 octobre 2026).',
+            ],
+            'limit_tier_3_monthly_xof' => [
+                'label' => 'Palier 3 : opérations par mois (F)',
+                'type' => 'integer',
+                'default' => 10_000_000,
+                'min' => 1,
+                'max' => 15_000_000,
+                'gt' => 'limit_tier_2_monthly_xof',
+                'help' => 'Plafond légal BCEAO : 15 000 000 F de rechargements par mois.',
             ],
         ],
     ],

@@ -227,11 +227,11 @@ class AccountResource extends Resource
                         ->formatStateUsing(fn (int $state) => Xof::format($state)),
                     TextEntry::make('limit_tier')
                         ->label('Plafond')
-                        ->formatStateUsing(fn (int $state) => "Palier {$state} : ".Xof::format(AccountLimits::tiers()[$state] ?? 0)),
+                        ->formatStateUsing(fn (int $state) => AccountLimits::tierLabel($state)),
                     TextEntry::make('limit_upgrade_requested_tier')
                         ->label('Déplafonnement demandé')
                         ->placeholder('—')
-                        ->formatStateUsing(fn (int $state) => "Palier {$state} : ".Xof::format(AccountLimits::tiers()[$state] ?? 0)),
+                        ->formatStateUsing(fn (int $state) => AccountLimits::tierLabel($state)),
                     TextEntry::make('created_at')->label('Inscrit le')->dateTime('d/m/Y'),
                     TextEntry::make('block_status')
                         ->label('Blocage')

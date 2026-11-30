@@ -71,15 +71,19 @@ class AccountController extends Controller
 
     private function limitsPayload(Account $account, AccountLimits $limits): array
     {
-        $tiers = AccountLimits::tiers();
         $nextTier = $account->limit_tier + 1;
 
+        // `capXof` / `nextTierCapXof` : solde maximum (noms gardés pour les
+        // versions de l'app déjà publiées) ; le cumul mensuel a ses propres
+        // champs depuis que les deux plafonds sont distincts.
         return [
             'tier' => $account->limit_tier,
-            'capXof' => $limits->capXof($account),
+            'capXof' => $limits->holdingsCapXof($account),
+            'monthlyCapXof' => $limits->monthlyCapXof($account),
             'holdingsXof' => $limits->holdingsXof($account),
             'monthlyVolumeXof' => $limits->monthlyVolumeXof($account),
-            'nextTierCapXof' => $tiers[$nextTier] ?? null,
+            'nextTierCapXof' => AccountLimits::holdingsCaps()[$nextTier] ?? null,
+            'nextTierMonthlyCapXof' => AccountLimits::monthlyCaps()[$nextTier] ?? null,
             'requestedTier' => $account->limit_upgrade_requested_tier,
         ];
     }

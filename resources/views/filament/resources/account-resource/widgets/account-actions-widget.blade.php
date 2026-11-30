@@ -20,18 +20,18 @@
             <dl class="ip-limits">
                 <div class="ip-limits__item">
                     <dt>Palier actuel</dt>
-                    <dd class="ip-limits__value">Palier {{ $limits['tier'] }} · {{ $limits['cap'] }}</dd>
+                    <dd class="ip-limits__value">Palier {{ $limits['tier'] }}</dd>
                 </div>
                 <div class="ip-limits__item">
                     <dt>Solde détenu</dt>
-                    <dd>{{ $limits['holdings'] }} <span class="ip-limits__muted">sur {{ $limits['cap'] }}</span></dd>
+                    <dd>{{ $limits['holdings'] }} <span class="ip-limits__muted">sur {{ $limits['holdingsCap'] }}</span></dd>
                     <div class="ip-meter" role="meter" aria-label="Solde détenu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $limits['holdingsPercent'] }}">
                         <span class="ip-meter__bar @if ($limits['holdingsPercent'] >= 90) ip-meter__bar--warn @endif" style="width: {{ $limits['holdingsPercent'] }}%"></span>
                     </div>
                 </div>
                 <div class="ip-limits__item">
                     <dt>Opérations ce mois</dt>
-                    <dd>{{ $limits['monthly'] }} <span class="ip-limits__muted">sur {{ $limits['cap'] }}</span></dd>
+                    <dd>{{ $limits['monthly'] }} <span class="ip-limits__muted">sur {{ $limits['monthlyCap'] }}</span></dd>
                     <div class="ip-meter" role="meter" aria-label="Opérations ce mois" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $limits['monthlyPercent'] }}">
                         <span class="ip-meter__bar @if ($limits['monthlyPercent'] >= 90) ip-meter__bar--warn @endif" style="width: {{ $limits['monthlyPercent'] }}%"></span>
                     </div>
@@ -40,7 +40,7 @@
 
             @if ($limits['requestedTier'] !== null)
                 <p class="ip-callout">
-                    Le client demande le palier {{ $limits['requestedTier'] }} ({{ $limits['requestedCap'] }})@if ($limits['requestedAt']) depuis le {{ $limits['requestedAt'] }}@endif.
+                    Le client demande le {{ lcfirst($limits['requestedCap']) }}@if ($limits['requestedAt']) depuis le {{ $limits['requestedAt'] }}@endif.
                 </p>
             @endif
 

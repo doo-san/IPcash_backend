@@ -4,6 +4,7 @@ namespace Tests\Feature\Api;
 
 use App\Filament\Pages\AppConfigPage;
 use App\Filament\Resources\AccountResource\Widgets\AccountActionsWidget;
+use App\Filament\Support\Xof;
 use App\Models\Account;
 use App\Models\AppSetting;
 use App\Models\User;
@@ -14,9 +15,10 @@ use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
-// Plafonds par palier : 200 000 F à l'ouverture, 2 000 000 F puis
-// 4 000 000 F (plafond légal BCEAO) après déplafonnement, sur le solde détenu
-// comme sur le cumul mensuel des opérations. Réglables dans l'admin.
+// Plafonds par palier, réglables dans l'admin, avec deux bornes distinctes :
+// le solde détenu (200 000, 2 000 000 puis 4 000 000 F, plafond légal BCEAO)
+// et le cumul mensuel des opérations (200 000, 2 000 000 puis 10 000 000 F,
+// sous le plafond légal de 15 000 000 F).
 class AccountLimitsTest extends TestCase
 {
     use RefreshDatabase;
@@ -139,9 +141,11 @@ class AccountLimitsTest extends TestCase
             ->assertExactJson([
                 'tier' => 1,
                 'capXof' => 200000,
+                'monthlyCapXof' => 200000,
                 'holdingsXof' => 50000,
                 'monthlyVolumeXof' => 30000,
                 'nextTierCapXof' => 2000000,
+                'nextTierMonthlyCapXof' => 2000000,
                 'requestedTier' => null,
             ]);
     }
@@ -206,44 +210,88 @@ class AccountLimitsTest extends TestCase
             ->assertActionHidden('approveLimitUpgrade');
     }
 
-    public function test_the_top_tier_matches_the_bceao_legal_ceiling(): void
+    public function test_default_caps_keep_balance_and_monthly_volume_apart(): void
     {
-        $this->assertSame([1 => 200000, 2 => 2000000, 3 => 4000000], AccountLimits::tiers());
+        $this->assertSame([1 => 200000, 2 => 2000000, 3 => 4000000], AccountLimits::holdingsCaps());
+        $this->assertSame([1 => 200000, 2 => 2000000, 3 => 10000000], AccountLimits::monthlyCaps());
+    }
+
+    public function test_at_the_top_tier_the_monthly_volume_can_exceed_the_balance_cap(): void
+    {
+        // Solde maximum 4 000 000 F, mais 10 000 000 F d'opérations par mois :
+        // un client qui a déjà fait 5 000 000 F ce mois peut encore envoyer.
+        $sender = $this->account('+221771111111', 1000000, tier: 3);
+        $recipient = $this->account('+221772222222', 0, tier: 3);
+        $this->pastOperations($sender, 5000000);
+
+        $this->send($sender, $recipient, 500000)->assertStatus(202);
+    }
+
+    public function test_the_monthly_cap_is_checked_on_its_own(): void
+    {
+        $this->set('limit_tier_1_monthly_xof', '50000');
+        $sender = $this->account('+221771111111', 100000);
+        $recipient = $this->account('+221772222222');
+
+        // Le solde (100 000 F sur 200 000 F) n'est pas en cause : seul le
+        // plafond mensuel, abaissé à 50 000 F, refuse l'envoi.
+        $this->send($sender, $recipient, 60000)
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'LIMIT_EXCEEDED');
+        $this->send($sender, $recipient, 40000)->assertStatus(202);
     }
 
     public function test_tier_caps_set_in_the_admin_apply_to_the_api(): void
     {
-        AppSetting::query()->updateOrCreate(['key' => 'limit_tier_1_xof'], ['value' => '300000']);
+        $this->set('limit_tier_1_holdings_xof', '300000');
+        $this->set('limit_tier_1_monthly_xof', '500000');
         $account = $this->account('+221771111111', 250000);
 
         $this->getJson('/api/accounts/me/limits', $this->headers($account))
             ->assertOk()
-            ->assertJsonPath('capXof', 300000);
+            ->assertJsonPath('capXof', 300000)
+            ->assertJsonPath('monthlyCapXof', 500000);
     }
 
-    public function test_a_stored_cap_above_the_legal_ceiling_is_never_applied(): void
+    public function test_stored_caps_above_the_legal_ceilings_are_never_applied(): void
     {
-        AppSetting::query()->updateOrCreate(['key' => 'limit_tier_3_xof'], ['value' => '10000000']);
+        $this->set('limit_tier_3_holdings_xof', '10000000');
+        $this->set('limit_tier_3_monthly_xof', '20000000');
 
-        $this->assertSame(4000000, AccountLimits::tiers()[3]);
+        $this->assertSame(4000000, AccountLimits::holdingsCaps()[3]);
+        $this->assertSame(15000000, AccountLimits::monthlyCaps()[3]);
     }
 
-    public function test_the_admin_form_refuses_a_cap_above_the_legal_ceiling_or_out_of_order(): void
+    public function test_the_admin_form_refuses_caps_above_the_legal_ceilings_or_out_of_order(): void
     {
         $admin = tap(User::factory()->create(), fn ($u) => $u->assignRole(Role::findOrCreate('super_admin')));
 
-        Livewire::actingAs($admin)
-            ->test(AppConfigPage::class)
-            ->set('data.limit_tier_3_xof', 10000000)
-            ->call('save')
-            ->assertHasErrors(['data.limit_tier_3_xof']);
+        foreach ([
+            'limit_tier_3_holdings_xof' => 5000000,
+            'limit_tier_3_monthly_xof' => 16000000,
+            'limit_tier_2_holdings_xof' => 100000,
+            'limit_tier_2_monthly_xof' => 100000,
+        ] as $field => $value) {
+            Livewire::actingAs($admin)
+                ->test(AppConfigPage::class)
+                ->set("data.{$field}", $value)
+                ->call('save')
+                ->assertHasErrors(["data.{$field}"]);
+        }
 
-        Livewire::actingAs($admin)
-            ->test(AppConfigPage::class)
-            ->set('data.limit_tier_2_xof', 100000)
-            ->call('save')
-            ->assertHasErrors(['data.limit_tier_2_xof']);
+        $this->assertSame(0, AppSetting::query()->where('key', 'like', 'limit_tier_%')->count());
+    }
 
-        $this->assertNull(AppSetting::query()->where('key', 'limit_tier_3_xof')->value('value'));
+    public function test_the_admin_shows_both_caps_of_a_tier(): void
+    {
+        $this->assertSame(
+            'Palier 3 : '.Xof::format(4000000).' détenus, '.Xof::format(10000000).' par mois',
+            AccountLimits::tierLabel(3),
+        );
+    }
+
+    private function set(string $key, string $value): void
+    {
+        AppSetting::query()->updateOrCreate(['key' => $key], ['value' => $value]);
     }
 }

@@ -113,7 +113,6 @@ class PocketController extends Controller
                     'amount_xof' => $amountXof,
                     'reference' => 'IP-'.strtoupper(Str::random(8)),
                     'idempotency_key' => $idempotencyKey,
-                    'main_balance_after_xof' => $account->balance_xof,
                     'pocket_balance_after_xof' => $pocket->balance_xof,
                     'pocket_name' => $pocket->name,
                 ]);
@@ -166,7 +165,6 @@ class PocketController extends Controller
                     'amount_xof' => -$amountXof,
                     'reference' => 'IP-'.strtoupper(Str::random(8)),
                     'idempotency_key' => $idempotencyKey,
-                    'main_balance_after_xof' => $account->balance_xof,
                     'pocket_balance_after_xof' => $pocket->balance_xof,
                     'pocket_name' => $pocket->name,
                 ]);

@@ -138,7 +138,6 @@ class CardController extends Controller
                     'fee_xof' => $feeXof,
                     'reference' => 'CARDTOPUP-'.strtoupper(Str::random(10)),
                     'idempotency_key' => $idempotencyKey,
-                    'main_balance_after_xof' => $account->balance_xof,
                     'card_balance_after_xof' => $card->balance_xof,
                     'card_last4' => $card->last4,
                 ]);
@@ -187,7 +186,6 @@ class CardController extends Controller
                     'amount_xof' => -$amountXof,
                     'reference' => 'CARDOUT-'.strtoupper(Str::random(10)),
                     'idempotency_key' => $idempotencyKey,
-                    'main_balance_after_xof' => $account->balance_xof,
                     'card_balance_after_xof' => $card->balance_xof,
                     'card_last4' => $card->last4,
                 ]);

@@ -118,7 +118,6 @@ class InsuranceController extends Controller
                     'note' => $data['plateNumber'],
                     'reference' => 'INSUR-'.strtoupper(Str::random(10)),
                     'idempotency_key' => $idempotencyKey,
-                    'main_balance_after_xof' => $account->balance_xof,
                 ]);
 
                 $policy = new InsurancePolicy([

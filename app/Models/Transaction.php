@@ -60,6 +60,23 @@ class Transaction extends Model
         ];
     }
 
+    // Solde principal affiché au client dans le détail de l'opération. Fixé
+    // une seule fois, quand l'opération devient `completed` : chaque appelant
+    // modifie le solde juste avant. Relu en base, car le compte en mémoire
+    // peut être périmé quand il n'a pas été verrouillé. Rien pour une opération
+    // en devise seule (montant XOF nul), qui ne touche pas ce solde.
+    protected static function booted(): void
+    {
+        static::saving(function (Transaction $transaction) {
+            if ($transaction->status === TransactionStatus::Completed
+                && $transaction->isDirty('status')
+                && $transaction->main_balance_after_xof === null
+                && $transaction->amount_xof !== 0) {
+                $transaction->main_balance_after_xof = Account::whereKey($transaction->account_id)->value('balance_xof');
+            }
+        });
+    }
+
     public function account(): BelongsTo
     {
         return $this->belongsTo(Account::class);

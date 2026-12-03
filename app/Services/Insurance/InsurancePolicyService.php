@@ -87,7 +87,6 @@ class InsurancePolicyService
                 'amount_xof' => $refundXof,
                 'note' => $policy->plate_number,
                 'reference' => 'INSUR-REF-'.strtoupper(Str::random(10)),
-                'main_balance_after_xof' => $account->balance_xof,
             ]);
 
             $policy->status = InsurancePolicyStatus::Rejected;

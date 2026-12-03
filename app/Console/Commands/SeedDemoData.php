@@ -87,7 +87,6 @@ class SeedDemoData extends Command
             'status' => 'completed',
             'amount_xof' => 30000,
             'reference' => 'DEMO-'.strtoupper(Str::random(8)),
-            'main_balance_after_xof' => $awa->balance_xof,
             'pocket_balance_after_xof' => $pocket->balance_xof,
             'pocket_name' => $pocket->name,
             'created_at' => now()->subDays(5),

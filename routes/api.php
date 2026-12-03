@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\InsuranceController;
 use App\Http\Controllers\Api\KycController;
 use App\Http\Controllers\Api\OrangeMoneyWebhookController;
 use App\Http\Controllers\Api\PaymentController;
+use App\Http\Controllers\Api\PispiController;
 use App\Http\Controllers\Api\PocketController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ProviderController;
@@ -185,6 +186,11 @@ Route::middleware(['auth:sanctum', 'account.notBlocked', 'maintenance'])->group(
         Route::get('bills/{provider}/accounts', [PaymentController::class, 'getBillAccounts']);
         Route::post('bills/{provider}/accounts', [PaymentController::class, 'addBillAccount']);
         Route::post('bills/{provider}/invoice', [PaymentController::class, 'lookupBillInvoice']);
+    });
+
+    Route::prefix('pispi')->middleware(['feature:pispi', 'kyc.verified'])->group(function () {
+        Route::get('alias', [PispiController::class, 'alias']);
+        Route::post('alias', [PispiController::class, 'createAlias']);
     });
 
     Route::get('support/config', [SupportController::class, 'config']);

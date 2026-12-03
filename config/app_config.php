@@ -129,6 +129,8 @@ return [
             'feature_insurance_enabled' => ['label' => 'Assurance', 'type' => 'toggle', 'default' => true],
             'feature_card_enabled' => ['label' => 'Carte prépayée', 'type' => 'toggle', 'default' => true],
             'feature_pockets_enabled' => ['label' => "Poches d'épargne", 'type' => 'toggle', 'default' => true],
+            // Fermé par défaut : aucun participant PI-SPI n'est connecté.
+            'feature_pispi_enabled' => ['label' => 'PI-SPI (aucun participant connecté)', 'type' => 'toggle', 'default' => false],
         ],
     ],
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\TransactionStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Transaction;
 use App\Services\OrangeMoney\OrangeMoneyWebhookToken;
@@ -36,23 +37,25 @@ class OrangeMoneyWebhookController extends Controller
         $status = $request->input('status') ?? $request->input('txnstatus');
 
         $transaction = Transaction::where('reference', $reference)->first();
-        if (! $transaction || $transaction->status->value !== 'pending') {
+        if (! $transaction) {
             return response()->json(['received' => true]);
         }
 
         $normalizedStatus = is_string($status) ? strtolower($status) : null;
 
-        if (in_array($normalizedStatus, ['success', 'successful', 'completed', 'ok'], true)) {
-            $transaction->account()->increment('balance_xof', $transaction->amount_xof);
-            $transaction->update(['status' => 'completed']);
-        } elseif (in_array($normalizedStatus, ['failed', 'failure', 'cancelled', 'canceled', 'expired'], true)) {
-            $transaction->update([
-                'status' => 'failed',
-                'failure_reason' => 'Paiement Orange Money non abouti.',
-            ]);
-        }
-        // Statut ni reconnu comme succès ni comme échec : on laisse `pending`
-        // (rien à faire) plutôt que de deviner.
+        $transaction->transitionFrom(TransactionStatus::Pending, function (Transaction $transaction) use ($normalizedStatus) {
+            if (in_array($normalizedStatus, ['success', 'successful', 'completed', 'ok'], true)) {
+                $transaction->account()->increment('balance_xof', $transaction->amount_xof);
+                $transaction->update(['status' => 'completed']);
+            } elseif (in_array($normalizedStatus, ['failed', 'failure', 'cancelled', 'canceled', 'expired'], true)) {
+                $transaction->update([
+                    'status' => 'failed',
+                    'failure_reason' => 'Paiement Orange Money non abouti.',
+                ]);
+            }
+            // Statut ni reconnu comme succès ni comme échec : on laisse `pending`
+            // (rien à faire) plutôt que de deviner.
+        });
 
         return response()->json(['received' => true]);
     }

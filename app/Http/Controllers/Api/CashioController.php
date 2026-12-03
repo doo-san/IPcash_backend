@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Enums\FeeScope;
+use App\Enums\TransactionStatus;
 use App\Enums\TransactionType;
 use App\Exceptions\InsufficientFundsException;
 use App\Http\Controllers\Api\Concerns\HandlesIdempotency;
@@ -475,10 +476,10 @@ class CashioController extends Controller
             // vrai côté opérateur) : contrairement aux autres opérations,
             // on ne peut plus refuser le débit s'il s'avère insuffisant —
             // seulement le relever pour une réconciliation manuelle plutôt
-            // que de planter silencieusement. Le verrou protège uniquement
-            // contre un double traitement du même paiement confirmé (ex.
-            // webhook + relance planifiée arrivant en même temps).
-            DB::transaction(function () use ($account, $totalXof, $promoCode, $transaction) {
+            // que de planter silencieusement. `transitionFrom` empêche de
+            // débiter deux fois le même paiement (ex. relance planifiée et
+            // résolution manuelle au même moment).
+            $applied = $transaction->transitionFrom(TransactionStatus::Pending, function (Transaction $transaction) use ($account, $totalXof, $promoCode) {
                 $account = $this->lockForUpdate($account);
 
                 // La contrainte `balance_xof >= 0` en base refuserait le
@@ -508,21 +509,33 @@ class CashioController extends Controller
                 $transaction->update(['status' => 'completed', 'provider_reference' => null]);
             });
 
+            // Wave a payé, mais l'opération a été close autrement entre-temps
+            // (ex. marquée en échec dans l'admin) : rien n'est débité ici.
+            if (! $applied && $transaction->status !== TransactionStatus::Completed) {
+                logger()->error('[wave] payout confirmé sur une opération déjà close — réconciliation manuelle requise', [
+                    'transaction_id' => $transaction->id,
+                    'status' => $transaction->status->value,
+                ]);
+            }
+
             return;
         }
 
         if ($waveStatus === 'failed' || $waveStatus === 'reversed') {
-            $transaction->update([
+            $transaction->transitionFrom(TransactionStatus::Pending, fn (Transaction $transaction) => $transaction->update([
                 'status' => 'failed',
                 'failure_reason' => 'Le versement Wave a échoué.',
                 'provider_reference' => null,
-            ]);
+            ]));
 
             return;
         }
 
         // `processing` : on ne débite rien tant que ce n'est pas confirmé.
-        $transaction->update(['provider_reference' => $payoutId]);
+        $transaction->transitionFrom(
+            TransactionStatus::Pending,
+            fn (Transaction $transaction) => $transaction->update(['provider_reference' => $payoutId]),
+        );
     }
 
     /**

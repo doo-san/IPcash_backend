@@ -271,7 +271,7 @@ class TransactionResource extends Resource
                 // 3) : `pending` ne touche jamais le solde tant
                 // qu'elle n'est pas confirmée — donc seul le
                 // passage à `completed` applique le montant ici.
-                DB::transaction(function () use ($record, $data) {
+                $applied = $record->transitionFrom(TransactionStatus::Pending, function (Transaction $record) use ($data) {
                     if ($data['outcome'] === 'completed') {
                         $record->account->increment('balance_xof', $record->amount_xof);
                         $record->status = TransactionStatus::Completed;
@@ -284,6 +284,12 @@ class TransactionResource extends Resource
                         .') : '.$data['reason'];
                     $record->save();
                 });
+
+                if (! $applied) {
+                    static::notifyAlreadyHandled();
+
+                    return;
+                }
 
                 Notification::make()
                     ->title($data['outcome'] === 'completed' ? 'Opération confirmée' : 'Opération marquée en échec')
@@ -316,8 +322,10 @@ class TransactionResource extends Resource
             ->modalSubmitActionLabel('Inverser')
             ->action(function (Transaction $record, array $data) {
                 try {
-                    DB::transaction(function () use ($record, $data) {
-                        static::reverseOne($record, $data['reason']);
+                    $applied = DB::transaction(function () use ($record, $data) {
+                        if (! static::reverseOne($record, $data['reason'])) {
+                            return false;
+                        }
 
                         // Un transfert P2P/IPchange crée deux écritures liées
                         // par convention de référence (`REF` chez l'émetteur,
@@ -328,9 +336,11 @@ class TransactionResource extends Resource
                         // l'émetteur. On inverse donc aussi le pendant s'il existe
                         // et n'a pas déjà été traité.
                         $counterpart = static::findCounterpart($record);
-                        if ($counterpart && $counterpart->status === TransactionStatus::Completed) {
+                        if ($counterpart) {
                             static::reverseOne($counterpart, $data['reason']);
                         }
+
+                        return true;
                     });
                 } catch (InsufficientFundsException) {
                     Notification::make()
@@ -342,8 +352,23 @@ class TransactionResource extends Resource
                     return;
                 }
 
+                if (! $applied) {
+                    static::notifyAlreadyHandled();
+
+                    return;
+                }
+
                 Notification::make()->title('Opération inversée')->success()->send();
             });
+    }
+
+    private static function notifyAlreadyHandled(): void
+    {
+        Notification::make()
+            ->title('Opération déjà traitée')
+            ->body('Son état a changé entre-temps. Rien n\'a été modifié.')
+            ->warning()
+            ->send();
     }
 
     // Rappel en tête de chaque confirmation : on agit sur cette opération-ci,
@@ -378,21 +403,24 @@ class TransactionResource extends Resource
     // pessimiste, comme `LocksRowsForUpdate` côté API — voir CLAUDE.md).
     // Générique dans les deux sens : annuler un débit (amount_xof < 0)
     // recrédite, annuler un crédit (amount_xof > 0) redébite.
-    private static function reverseOne(Transaction $record, string $reason): void
+    // `false` si elle n'était plus `completed` : rien n'est modifié.
+    private static function reverseOne(Transaction $record, string $reason): bool
     {
-        /** @var Account $account */
-        $account = $record->account()->lockForUpdate()->firstOrFail();
-        $undoAmount = -$record->amount_xof;
+        return $record->transitionFrom(TransactionStatus::Completed, function (Transaction $record) use ($reason) {
+            /** @var Account $account */
+            $account = $record->account()->lockForUpdate()->firstOrFail();
+            $undoAmount = -$record->amount_xof;
 
-        if ($undoAmount < 0 && $account->balance_xof < abs($undoAmount)) {
-            throw new InsufficientFundsException;
-        }
+            if ($undoAmount < 0 && $account->balance_xof < abs($undoAmount)) {
+                throw new InsufficientFundsException;
+            }
 
-        $account->increment('balance_xof', $undoAmount);
-        $record->status = TransactionStatus::Reversed;
-        $record->failure_reason = $reason;
-        $record->auditDescription = 'Opération inversée : '.$reason;
-        $record->save();
+            $account->increment('balance_xof', $undoAmount);
+            $record->status = TransactionStatus::Reversed;
+            $record->failure_reason = $reason;
+            $record->auditDescription = 'Opération inversée : '.$reason;
+            $record->save();
+        });
     }
 
     public static function findCounterpart(Transaction $record): ?Transaction

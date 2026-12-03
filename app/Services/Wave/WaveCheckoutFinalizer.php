@@ -2,6 +2,7 @@
 
 namespace App\Services\Wave;
 
+use App\Enums\TransactionStatus;
 use App\Models\Transaction;
 
 // Finalise une Transaction cashIn Wave à partir d'un `payment_status` Wave
@@ -14,19 +15,17 @@ class WaveCheckoutFinalizer
 {
     public function finalize(Transaction $transaction, string $paymentStatus, ?string $failureReason = null): void
     {
-        if ($transaction->status->value !== 'pending') {
-            return;
-        }
-
-        if ($paymentStatus === 'succeeded') {
-            $transaction->account()->increment('balance_xof', $transaction->amount_xof);
-            $transaction->update(['status' => 'completed']);
-        } elseif ($paymentStatus === 'cancelled') {
-            $transaction->update([
-                'status' => 'failed',
-                'failure_reason' => $failureReason ?? 'Paiement Wave non abouti.',
-            ]);
-        }
-        // Autre statut (`processing`...) : on laisse `pending`.
+        $transaction->transitionFrom(TransactionStatus::Pending, function (Transaction $transaction) use ($paymentStatus, $failureReason) {
+            if ($paymentStatus === 'succeeded') {
+                $transaction->account()->increment('balance_xof', $transaction->amount_xof);
+                $transaction->update(['status' => 'completed']);
+            } elseif ($paymentStatus === 'cancelled') {
+                $transaction->update([
+                    'status' => 'failed',
+                    'failure_reason' => $failureReason ?? 'Paiement Wave non abouti.',
+                ]);
+            }
+            // Autre statut (`processing`...) : on laisse `pending`.
+        });
     }
 }

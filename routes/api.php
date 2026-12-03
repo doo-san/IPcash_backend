@@ -195,6 +195,19 @@ Route::middleware(['auth:sanctum', 'account.notBlocked', 'maintenance'])->group(
         Route::post('recipients/resolve', [PispiController::class, 'resolveRecipient']);
         Route::post('transfers/quote', [PispiController::class, 'quote']);
         Route::post('transfers', [PispiController::class, 'send'])->middleware('idempotency');
+
+        Route::get('payment-requests', [PispiController::class, 'paymentRequests']);
+        Route::post('payment-requests/{requestId}/quote', [PispiController::class, 'quotePaymentRequest']);
+        Route::get('transactions/{transactionId}/correction', [PispiController::class, 'correction']);
+        Route::middleware('idempotency')->group(function () {
+            Route::post('payment-requests', [PispiController::class, 'createPaymentRequest']);
+            Route::post('payment-requests/{requestId}/accept', [PispiController::class, 'acceptPaymentRequest']);
+            Route::post('payment-requests/{requestId}/decline', [PispiController::class, 'declinePaymentRequest']);
+            Route::post('transactions/{transactionId}/return', [PispiController::class, 'returnFunds']);
+            Route::post('transactions/{transactionId}/cancellation', [PispiController::class, 'requestCancellation']);
+            Route::post('transactions/{transactionId}/cancellation/accept', [PispiController::class, 'returnFunds']);
+            Route::post('transactions/{transactionId}/cancellation/decline', [PispiController::class, 'declineCancellation']);
+        });
     });
 
     Route::get('support/config', [SupportController::class, 'config']);

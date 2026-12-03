@@ -26,6 +26,9 @@ enum TransactionType: string implements HasLabel
     case InsuranceRefund = 'insuranceRefund';
     case EsimActivation = 'esimActivation';
     case PispiTransferOut = 'pispiTransferOut';
+    case PispiTransferIn = 'pispiTransferIn';
+    case PispiReturnOut = 'pispiReturnOut';
+    case PispiReturnIn = 'pispiReturnIn';
 
     // Libellé français affiché dans le back-office (badges, filtres,
     // listes) — jamais la valeur technique brute.
@@ -51,6 +54,9 @@ enum TransactionType: string implements HasLabel
             self::InsuranceRefund => 'Remboursement d\'assurance',
             self::EsimActivation => 'Activation eSIM',
             self::PispiTransferOut => 'Transfert PI-SPI envoyé',
+            self::PispiTransferIn => 'Transfert PI-SPI reçu',
+            self::PispiReturnOut => 'Fonds rendus par PI-SPI',
+            self::PispiReturnIn => 'Fonds retournés par PI-SPI',
         };
     }
 }

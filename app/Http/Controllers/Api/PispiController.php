@@ -2,14 +2,17 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\TransactionStatus;
 use App\Enums\TransactionType;
 use App\Http\Controllers\Api\Concerns\RecordsPendingIntegration;
 use App\Http\Controllers\Controller;
 use App\Models\Account;
+use App\Models\Transaction;
 use App\Support\AppConfig;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 // Implémente le tag `pispi` de openapi.yaml. Un alias PI-SPI est généré par
 // la plateforme de la BCEAO pour un compte tenu par un participant agréé :
@@ -18,6 +21,11 @@ use Illuminate\Support\Facades\Hash;
 class PispiController extends Controller
 {
     use RecordsPendingIntegration;
+
+    private const PIN_RULES = ['pin' => ['required', 'string', 'regex:/^[0-9]{6}$/']];
+
+    // Les cinq motifs prévus par PI-SPI.
+    private const CANCELLATION_REASONS = ['wrongRecipient', 'wrongAmount', 'duplicate', 'notDelivered', 'fraud'];
 
     public function alias(): JsonResponse
     {
@@ -59,13 +67,12 @@ class PispiController extends Controller
     {
         $data = $request->validate($this->transferRules() + [
             'reference' => ['nullable', 'string', 'max:25'],
-            'pin' => ['required', 'string', 'regex:/^[0-9]{6}$/'],
-        ]);
+        ] + self::PIN_RULES);
 
         /** @var Account $account */
         $account = $request->user();
-        if ($account->pin_hash === null || ! Hash::check($data['pin'], $account->pin_hash)) {
-            return response()->json(['code' => 'UNAUTHORIZED', 'message' => 'Code secret invalide.'], 401);
+        if (! $this->pinMatches($account, $data['pin'])) {
+            return $this->invalidPin();
         }
 
         $this->recordPendingIntegrationAttempt(
@@ -78,6 +85,108 @@ class PispiController extends Controller
         );
 
         return $this->integrationPending();
+    }
+
+    public function paymentRequests(): JsonResponse
+    {
+        return $this->integrationPending();
+    }
+
+    public function createPaymentRequest(Request $request): JsonResponse
+    {
+        $request->validate($this->transferRules() + ['note' => ['nullable', 'string', 'max:140']]);
+
+        return $this->integrationPending();
+    }
+
+    public function quotePaymentRequest(): JsonResponse
+    {
+        return $this->integrationPending();
+    }
+
+    // Sans participant, aucune demande n'existe : ni montant ni payé à tracer.
+    public function acceptPaymentRequest(Request $request): JsonResponse
+    {
+        $data = $request->validate(self::PIN_RULES);
+        if (! $this->pinMatches($request->user(), $data['pin'])) {
+            return $this->invalidPin();
+        }
+
+        return $this->integrationPending();
+    }
+
+    public function declinePaymentRequest(): JsonResponse
+    {
+        return $this->integrationPending();
+    }
+
+    public function correction(Request $request, string $transactionId): JsonResponse
+    {
+        $this->ownTransaction($request, $transactionId, [
+            TransactionType::PispiTransferIn,
+            TransactionType::PispiTransferOut,
+        ]);
+
+        return $this->integrationPending();
+    }
+
+    // Retour spontané ou annulation acceptée : dans les deux cas la totalité du
+    // montant reçu repart, donc code secret et trace dans le grand livre.
+    public function returnFunds(Request $request, string $transactionId): JsonResponse
+    {
+        $data = $request->validate(self::PIN_RULES);
+
+        /** @var Account $account */
+        $account = $request->user();
+        $received = $this->ownTransaction($request, $transactionId, [TransactionType::PispiTransferIn]);
+        if (! $this->pinMatches($account, $data['pin'])) {
+            return $this->invalidPin();
+        }
+
+        $this->recordPendingIntegrationAttempt(
+            $account,
+            TransactionType::PispiReturnOut,
+            -$received->amount_xof,
+            $request->header('Idempotency-Key'),
+            'PISPI',
+            ['note' => $received->reference],
+        );
+
+        return $this->integrationPending();
+    }
+
+    public function requestCancellation(Request $request, string $transactionId): JsonResponse
+    {
+        $request->validate(['reason' => ['required', Rule::in(self::CANCELLATION_REASONS)]]);
+        $this->ownTransaction($request, $transactionId, [TransactionType::PispiTransferOut]);
+
+        return $this->integrationPending();
+    }
+
+    public function declineCancellation(Request $request, string $transactionId): JsonResponse
+    {
+        $this->ownTransaction($request, $transactionId, [TransactionType::PispiTransferIn]);
+
+        return $this->integrationPending();
+    }
+
+    /** @param array<int, TransactionType> $types */
+    private function ownTransaction(Request $request, string $transactionId, array $types): Transaction
+    {
+        return $request->user()->transactions()
+            ->whereIn('type', $types)
+            ->where('status', TransactionStatus::Completed)
+            ->findOrFail($transactionId);
+    }
+
+    private function pinMatches(Account $account, string $pin): bool
+    {
+        return $account->pin_hash !== null && Hash::check($pin, $account->pin_hash);
+    }
+
+    private function invalidPin(): JsonResponse
+    {
+        return response()->json(['code' => 'UNAUTHORIZED', 'message' => 'Code secret invalide.'], 401);
     }
 
     /** @return array<string, array<int, string>> */

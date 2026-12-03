@@ -136,4 +136,135 @@ class PispiTest extends TestCase
         $this->assertSame('failed', $transaction->status->value);
         $this->assertSame(50000, Account::sole()->balance_xof);
     }
+
+    private function pispiTransaction(Account $account, string $type, int $amountXof, string $status = 'completed'): Transaction
+    {
+        return $account->transactions()->create([
+            'type' => $type,
+            'status' => $status,
+            'amount_xof' => $amountXof,
+            'reference' => 'PISPI-'.Str::random(10),
+        ]);
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    private function correctionWrites(string $transactionId): array
+    {
+        return [
+            "transactions/{$transactionId}/return" => ['pin' => '123456'],
+            "transactions/{$transactionId}/cancellation" => ['reason' => 'duplicate'],
+            "transactions/{$transactionId}/cancellation/accept" => ['pin' => '123456'],
+            "transactions/{$transactionId}/cancellation/decline" => [],
+        ];
+    }
+
+    public function test_request_and_correction_routes_are_closed_by_default(): void
+    {
+        $headers = $this->headers() + ['Idempotency-Key' => (string) Str::uuid()];
+        $received = $this->pispiTransaction(Account::sole(), 'pispiTransferIn', 3000);
+
+        foreach (['payment-requests', "transactions/{$received->id}/correction"] as $route) {
+            $this->getJson("/api/pispi/{$route}", $headers)
+                ->assertForbidden()->assertJson(['code' => 'FEATURE_DISABLED']);
+        }
+        $writes = $this->correctionWrites($received->id) + [
+            'payment-requests' => [],
+            'payment-requests/r1/quote' => [],
+            'payment-requests/r1/accept' => ['pin' => '123456'],
+            'payment-requests/r1/decline' => [],
+        ];
+        foreach ($writes as $route => $body) {
+            $this->postJson("/api/pispi/{$route}", $body, $headers)
+                ->assertForbidden()->assertJson(['code' => 'FEATURE_DISABLED']);
+        }
+        $this->assertSame(1, Transaction::count());
+    }
+
+    public function test_no_payment_request_is_ever_invented(): void
+    {
+        $this->open();
+        $headers = $this->headers();
+
+        $this->getJson('/api/pispi/payment-requests', $headers)
+            ->assertStatus(400)->assertJson(['code' => 'INTEGRATION_PENDING']);
+        $this->postJson('/api/pispi/payment-requests', ['recipientToken' => 't', 'amountXof' => 1000], $headers)
+            ->assertStatus(400)->assertJson(['code' => 'BAD_REQUEST']);
+
+        foreach ([
+            'payment-requests' => ['recipientToken' => 't', 'amountXof' => 1000, 'note' => 'Loyer'],
+            'payment-requests/r1/quote' => [],
+            'payment-requests/r1/accept' => ['pin' => '123456'],
+            'payment-requests/r1/decline' => [],
+        ] as $route => $body) {
+            $this->postJson("/api/pispi/{$route}", $body, ['Idempotency-Key' => (string) Str::uuid()] + $headers)
+                ->assertStatus(400)->assertJson(['code' => 'INTEGRATION_PENDING'])->assertJsonMissingPath('id');
+        }
+        $this->postJson('/api/pispi/payment-requests/r1/accept', ['pin' => '000000'], ['Idempotency-Key' => (string) Str::uuid()] + $headers)
+            ->assertUnauthorized();
+        $this->assertSame(0, Transaction::count());
+        $this->assertSame(50000, Account::sole()->balance_xof);
+    }
+
+    public function test_returning_funds_checks_the_pin_then_debits_nothing_and_leaves_one_failed_trace(): void
+    {
+        $this->open();
+        $headers = $this->headers();
+        $received = $this->pispiTransaction(Account::sole(), 'pispiTransferIn', 3000);
+
+        foreach (['return', 'cancellation/accept'] as $action) {
+            $url = "/api/pispi/transactions/{$received->id}/{$action}";
+            $this->postJson($url, ['pin' => '123456'], $headers)->assertStatus(400)->assertJson(['code' => 'BAD_REQUEST']);
+            $this->postJson($url, ['pin' => '000000'], ['Idempotency-Key' => (string) Str::uuid()] + $headers)->assertUnauthorized();
+
+            $key = ['Idempotency-Key' => (string) Str::uuid()];
+            foreach (range(1, 2) as $attempt) {
+                $this->postJson($url, ['pin' => '123456'], $key + $headers)
+                    ->assertStatus(400)->assertJson(['code' => 'INTEGRATION_PENDING']);
+            }
+        }
+
+        $traces = Transaction::where('type', 'pispiReturnOut')->get();
+        $this->assertCount(2, $traces);
+        $this->assertSame([-3000, -3000], $traces->pluck('amount_xof')->all());
+        $this->assertSame(['failed'], $traces->pluck('status.value')->unique()->all());
+        $this->assertSame(50000, Account::sole()->balance_xof);
+    }
+
+    public function test_a_correction_only_touches_ones_own_confirmed_pispi_transactions(): void
+    {
+        $this->open();
+        $headers = $this->headers();
+        $mine = Account::sole();
+        $other = Account::create(['phone_number' => '+221772222222']);
+
+        foreach ([
+            $this->pispiTransaction($other, 'pispiTransferIn', 3000),
+            $this->pispiTransaction($other, 'pispiTransferOut', -3000),
+            $this->pispiTransaction($mine, 'transferIn', 3000),
+            $this->pispiTransaction($mine, 'pispiTransferIn', 3000, 'pending'),
+        ] as $transaction) {
+            $this->getJson("/api/pispi/transactions/{$transaction->id}/correction", $headers)->assertNotFound();
+            foreach ($this->correctionWrites($transaction->id) as $route => $body) {
+                $this->postJson("/api/pispi/{$route}", $body, ['Idempotency-Key' => (string) Str::uuid()] + $headers)
+                    ->assertNotFound();
+            }
+        }
+
+        // On ne rend que ce qu'on a reçu, on n'annule que ce qu'on a envoyé.
+        $sent = $this->pispiTransaction($mine, 'pispiTransferOut', -3000);
+        $received = $this->pispiTransaction($mine, 'pispiTransferIn', 3000);
+        $post = fn (string $route, array $body) => $this->postJson(
+            "/api/pispi/transactions/{$route}",
+            $body,
+            ['Idempotency-Key' => (string) Str::uuid()] + $headers,
+        );
+        $post("{$sent->id}/return", ['pin' => '123456'])->assertNotFound();
+        $post("{$received->id}/cancellation", ['reason' => 'duplicate'])->assertNotFound();
+        $post("{$sent->id}/cancellation", ['reason' => 'autre'])->assertStatus(422);
+        $post("{$sent->id}/cancellation", ['reason' => 'duplicate'])
+            ->assertStatus(400)->assertJson(['code' => 'INTEGRATION_PENDING']);
+        $this->getJson("/api/pispi/transactions/{$sent->id}/correction", $headers)
+            ->assertStatus(400)->assertJson(['code' => 'INTEGRATION_PENDING']);
+        $this->assertSame(0, Transaction::where('type', 'pispiReturnOut')->count());
+    }
 }

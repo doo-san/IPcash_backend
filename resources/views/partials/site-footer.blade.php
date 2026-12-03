@@ -30,7 +30,7 @@
                 @endif
             </div>
             <div class="footer-col">
-                <h4>Produit</h4>
+                <h2>Produit</h2>
                 <ul>
                     <li><a href="{{ route('site.features') }}">Fonctionnalités</a></li>
                     <li><a href="{{ route('site.security') }}">Sécurité</a></li>
@@ -38,33 +38,40 @@
                 </ul>
             </div>
             <div class="footer-col">
-                <h4>Entreprise</h4>
+                <h2>Entreprise</h2>
                 <ul>
                     <li><a href="{{ route('site.about') }}">À propos</a></li>
                     <li><a href="{{ route('site.contact') }}">Contact</a></li>
-                    <li><a href="/admin">Se connecter</a></li>
                 </ul>
             </div>
             <div class="footer-col">
-                <h4>Télécharger</h4>
+                <h2>Télécharger</h2>
                 <ul>
-                    <li><a href="{{ site_setting('store_app_store') ?: route('site.home').'#telecharger' }}">App Store</a></li>
-                    <li><a href="{{ site_setting('store_google_play') ?: route('site.home').'#telecharger' }}">Google Play</a></li>
+                    {{-- Lien réel seulement quand l'app est publiée ; sinon on le dit. --}}
+                    @if (site_setting('store_app_store'))
+                        <li><a href="{{ site_setting('store_app_store') }}">App Store</a></li>
+                    @else
+                        <li><span class="footer-soon">App Store : bientôt</span></li>
+                    @endif
+                    @if (site_setting('store_google_play'))
+                        <li><a href="{{ site_setting('store_google_play') }}">Google Play</a></li>
+                    @else
+                        <li><span class="footer-soon">Google Play : bientôt</span></li>
+                    @endif
                 </ul>
             </div>
-            @if (legal_pages()->isNotEmpty())
-                <div class="footer-col">
-                    <h4>Légal</h4>
-                    <ul>
-                        @foreach (legal_pages() as $legalPage)
-                            <li><a href="{{ route('legal.show', $legalPage->slug) }}">{{ $legalPage->title }}</a></li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
+            <div class="footer-col">
+                <h2>Légal</h2>
+                <ul>
+                    @foreach (legal_pages() as $legalPage)
+                        <li><a href="{{ route('legal.show', $legalPage->slug) }}">{{ $legalPage->title }}</a></li>
+                    @endforeach
+                    <li><a href="{{ route('site.legal-notice') }}">Mentions légales</a></li>
+                </ul>
+            </div>
         </div>
         <div class="footer-bottom">
-            <p>© {{ date('Y') }} IPCash. Tous droits réservés.</p>
+            <p>© {{ date('Y') }} {{ site_setting('company_name') }}</p>
         </div>
     </div>
 </footer>

@@ -15,6 +15,12 @@ class ContactController extends Controller
             'email' => ['required', 'email', 'max:255'],
             'subject' => ['required', 'string', 'max:255'],
             'message' => ['required', 'string', 'max:5000'],
+        ], [
+            // Site public en français (l'app Laravel reste en `en` par défaut).
+            'required' => 'Ce champ est obligatoire.',
+            'email' => "Cette adresse e-mail n'est pas valide, par exemple : nom@exemple.sn.",
+            'max' => 'Ce texte est trop long (:max caractères au maximum).',
+            'string' => 'Ce champ doit contenir du texte.',
         ]);
 
         ContactMessage::create($data);

@@ -19,6 +19,9 @@ Route::view('/fonctionnalites', 'site.features')->name('site.features');
 Route::view('/securite', 'site.security')->name('site.security');
 Route::view('/a-propos', 'site.about')->name('site.about');
 Route::get('/contact', fn () => view('site.contact'))->name('site.contact');
+// Mentions légales : identité de l'éditeur, lue dans les réglages du site
+// (Site public › Pied de page) ; une ligne vide n'est pas affichée.
+Route::view('/mentions-legales', 'site.legal-notice')->name('site.legal-notice');
 Route::post('/contact', [ContactController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('site.contact.store');

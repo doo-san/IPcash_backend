@@ -10,90 +10,100 @@
             'key' => '<circle cx="8" cy="15" r="3"/><path d="M10.4 12.6L18 5m0 0v4m0-4h-4"/>',
             'doc' => '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
         ];
-        $iconSvg = fn (string $key, int $size = 22) => '<svg width="'.$size.'" height="'.$size.'" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'.$icons[$key].'</svg>';
+        $uiIcon = fn (string $key, int $size = 18) => '<svg width="'.$size.'" height="'.$size.'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$icons[$key].'</svg>';
+        $iconSvg = fn (string $key, int $size = 22) => '<svg width="'.$size.'" height="'.$size.'" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$icons[$key].'</svg>';
     @endphp
 
     <section class="page-hero">
         <div class="wrap">
-            <div class="hero-split reveal">
-                <div>
-                    <h1>{{ site_content('security', 'hero_title') }}</h1>
-                    <p class="lede">{{ site_content('security', 'hero_subtitle') }}</p>
-                </div>
-                <div class="hero-badge-visual" aria-hidden="true">
-                    <span class="hero-badge-ring"></span>
-                    <span class="hero-badge-core">{!! $iconSvg('lock', 40) !!}</span>
-                </div>
+            <div class="reveal">
+                <h1>{{ site_content('security', 'hero_title') }}</h1>
+                <p class="lede">{{ site_content('security', 'hero_subtitle') }}</p>
             </div>
         </div>
     </section>
 
-    <section class="tight">
+    <section class="tight" style="padding-top:0;">
         <div class="wrap">
             <div class="timeline">
                 <div class="timeline-item reveal" id="acces">
-                    <div class="timeline-marker" style="background:var(--green);">{!! $iconSvg('lock') !!}</div>
                     <div class="timeline-content">
-                        <h3>Code secret et biométrie à chaque opération sensible</h3>
-                        <p class="desc">Un transfert, un retrait ou un changement de paramètre sensible demande toujours une confirmation — par votre code PIN à 6 chiffres ou par Face ID/empreinte digitale.</p>
+                        <h2>Code secret et biométrie à chaque opération sensible</h2>
+                        <p class="desc">Un transfert, un retrait ou un changement de paramètre sensible demande toujours une confirmation : votre code PIN à 6 chiffres, Face ID ou votre empreinte digitale.</p>
                         <ul class="check-list">
                             <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E9FBF4"/><path d="M8 12l2.5 2.5L16 9" stroke="#05613A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Code PIN jamais stocké en clair</li>
                             <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E9FBF4"/><path d="M8 12l2.5 2.5L16 9" stroke="#05613A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Verrouillage automatique après plusieurs échecs</li>
                             <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E9FBF4"/><path d="M8 12l2.5 2.5L16 9" stroke="#05613A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Déverrouillage biométrique optionnel</li>
                         </ul>
                     </div>
+                    <div class="fx-card block-confirm">
+                        <div class="receipt-head"><span class="receipt-title">Confirmer le transfert</span><span class="demo-tag">Exemple</span></div>
+                        <h3>Code PIN</h3>
+                        <div class="pin-dots" aria-hidden="true"><span></span><span></span><span></span><span></span><span class="empty"></span><span class="empty"></span></div>
+                        <p>Ou Face ID, si vous l'avez activé.</p>
+                    </div>
                 </div>
 
                 <div class="timeline-item reveal" id="identite">
-                    <div class="timeline-marker" style="background:var(--hero-end);">{!! $iconSvg('idcard') !!}</div>
                     <div class="timeline-content">
-                        <h3>Personne n'ouvre un compte sans être vérifié</h3>
+                        <h2>Personne n'ouvre un compte sans être vérifié</h2>
                         <p class="desc">À l'inscription, chaque client photographie une pièce d'identité et prend un selfie. Aucun mouvement d'argent n'est possible tant que la vérification n'est pas validée.</p>
                         <ul class="check-list">
-                            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#EAF0FF"/><path d="M8 12l2.5 2.5L16 9" stroke="#1E3A9E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Analyse du document et de la photo</li>
-                            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#EAF0FF"/><path d="M8 12l2.5 2.5L16 9" stroke="#1E3A9E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Revue avant toute validation</li>
-                            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#EAF0FF"/><path d="M8 12l2.5 2.5L16 9" stroke="#1E3A9E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Aucun accès au compte avant validation</li>
+                            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E9FBF4"/><path d="M8 12l2.5 2.5L16 9" stroke="#05613A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Analyse du document et de la photo</li>
+                            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E9FBF4"/><path d="M8 12l2.5 2.5L16 9" stroke="#05613A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Revue avant toute validation</li>
+                            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E9FBF4"/><path d="M8 12l2.5 2.5L16 9" stroke="#05613A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Aucun accès au compte avant validation</li>
                         </ul>
+                    </div>
+                    <div class="fx-card">
+                        <div class="receipt-head"><span class="receipt-title">Vérification d'identité</span><span class="demo-tag">Exemple</span></div>
+                        <div class="kyc-row"><span class="tx-icon">{!! $uiIcon('idcard') !!}</span><div><strong>Pièce d'identité</strong><span>Recto et verso reçus</span></div></div>
+                        <div class="kyc-row"><span class="tx-icon">{!! $uiIcon('lock') !!}</span><div><strong>Selfie</strong><span>Reçu</span></div></div>
+                        <div class="kyc-row"><span class="tx-icon">{!! $uiIcon('clock') !!}</span><div><strong>Statut</strong><span>En cours d'examen par l'équipe</span></div></div>
                     </div>
                 </div>
 
                 <div class="timeline-item reveal" id="sessions">
-                    <div class="timeline-marker" style="background:var(--sun);">{!! $iconSvg('wifi') !!}</div>
                     <div class="timeline-content">
-                        <h3>Voyez qui est connecté, et coupez l'accès en un geste</h3>
+                        <h2>Voyez qui est connecté, et coupez l'accès en un geste</h2>
                         <p class="desc">Chaque connexion à votre compte est identifiée par appareil. Vous pouvez consulter la liste à tout moment et révoquer n'importe quelle session, y compris à distance.</p>
                         <ul class="check-list">
-                            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#FFF6E9"/><path d="M8 12l2.5 2.5L16 9" stroke="#8A5A00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Liste des appareils connectés</li>
-                            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#FFF6E9"/><path d="M8 12l2.5 2.5L16 9" stroke="#8A5A00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Révocation immédiate d'une session</li>
+                            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E9FBF4"/><path d="M8 12l2.5 2.5L16 9" stroke="#05613A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Liste des appareils connectés</li>
+                            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E9FBF4"/><path d="M8 12l2.5 2.5L16 9" stroke="#05613A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Révocation immédiate d'une session</li>
                         </ul>
                     </div>
+                    @include('partials.site-ui.sessions')
                 </div>
 
                 <div class="timeline-item reveal" id="blocage">
-                    <div class="timeline-marker" style="background:var(--pink);">{!! $iconSvg('block') !!}</div>
                     <div class="timeline-content">
-                        <h3>Un blocage immédiat, pas une procédure de trois jours</h3>
-                        <p class="desc">Bloquez votre compte ou votre carte virtuelle en un instant. Un blocage administratif coupe tout accès — connexion, jetons déjà émis, et toute nouvelle opération.</p>
+                        <h2>Un blocage immédiat, pas une procédure de trois jours</h2>
+                        <p class="desc">Bloquez votre compte ou votre carte virtuelle en un instant. Un blocage administratif coupe tout accès : connexion, sessions déjà ouvertes et toute nouvelle opération.</p>
                         <ul class="check-list">
                             <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E9FBF4"/><path d="M8 12l2.5 2.5L16 9" stroke="#05613A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Blocage définitif ou temporaire</li>
                             <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E9FBF4"/><path d="M8 12l2.5 2.5L16 9" stroke="#05613A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Carte virtuelle gelable en un tap</li>
                         </ul>
+                    </div>
+                    <div class="fx-card block-confirm">
+                        <div class="receipt-head"><span class="receipt-title">Sécurité du compte</span><span class="demo-tag">Exemple</span></div>
+                        <h3>Bloquer votre compte ?</h3>
+                        <p>Plus aucune opération ne sera possible jusqu'au déblocage.</p>
+                        <span class="fake-btn">Bloquer le compte</span>
                     </div>
                 </div>
             </div>
         </div>
     </section>
 
-    <section class="brand-mesh">
+    <section class="dark">
         <div class="wrap">
             <div class="section-head center reveal">
                 <h2>{{ site_content('security', 'principles_heading') }}</h2>
             </div>
-            <div class="bento" style="grid-auto-rows:auto;">
-                <div class="card reveal"><div class="icon" style="background:var(--green);">{!! $iconSvg('lock', 20) !!}</div><h3>Rien en clair</h3><p>Code PIN, secrets d'intégration et documents sensibles sont chiffrés, jamais journalisés.</p></div>
-                <div class="card reveal"><div class="icon" style="background:var(--hero-end);">{!! $iconSvg('clock', 20) !!}</div><h3>Pas de fausse réussite</h3><p>Une opération reste "en cours" tant qu'elle n'est pas confirmée — jamais affichée comme réussie par anticipation.</p></div>
-                <div class="card reveal"><div class="icon" style="background:var(--sun);">{!! $iconSvg('key', 20) !!}</div><h3>Jamais deux fois</h3><p>Chaque opération porte une clé unique : impossible d'être débité deux fois pour une même action.</p></div>
-                <div class="card reveal"><div class="icon" style="background:var(--pink);">{!! $iconSvg('doc', 20) !!}</div><h3>Tout est journalisé</h3><p>Chaque action administrative sur un compte est tracée et consultable.</p></div>
+            <div class="text-list two">
+                <div class="reveal"><h3>Rien en clair</h3><p>Code PIN, secrets d'intégration et documents sensibles sont chiffrés, jamais journalisés.</p></div>
+                <div class="reveal"><h3>Pas de fausse réussite</h3><p>Une opération reste « en cours » tant qu'elle n'est pas confirmée, jamais affichée comme réussie par anticipation.</p></div>
+                <div class="reveal"><h3>Jamais deux fois</h3><p>Chaque opération porte une clé unique : impossible d'être débité deux fois pour une même action.</p></div>
+                <div class="reveal"><h3>Tout est journalisé</h3><p>Chaque action administrative sur un compte est tracée et consultable.</p></div>
             </div>
         </div>
     </section>

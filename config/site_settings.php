@@ -32,8 +32,27 @@ return [
             'footer_tagline' => [
                 'label' => 'Texte sous le logo',
                 'type' => 'textarea',
-                'default' => "La super-app financière pensée pour le Sénégal et l'UEMOA — transférez, épargnez et payez depuis une seule application.",
+                'default' => "Transférez, épargnez et changez de devise depuis une seule application, pensée pour le Sénégal et l'UEMOA.",
             ],
+            // Statut affiché en bas de chaque page et sur l'accueil : le
+            // service n'est pas ouvert au public tant qu'il n'est pas agréé.
+            'company_status' => [
+                'label' => 'Statut du service (mentions légales)',
+                'type' => 'textarea',
+                'default' => "Édité par INTERPREST SARL, candidat au Laboratoire d'innovation financière de la BCEAO. IPCash n'est pas encore ouvert au public.",
+            ],
+            // Identité et coordonnées : vides par défaut, jamais inventées.
+            // Chaque ligne n'apparaît (contact, mentions légales) que si
+            // elle est renseignée.
+            'company_name' => ['label' => 'Raison sociale', 'type' => 'text', 'default' => 'INTERPREST SARL'],
+            'company_address' => ['label' => 'Adresse du siège', 'type' => 'textarea', 'default' => ''],
+            'company_rccm' => ['label' => 'Numéro RCCM', 'type' => 'text', 'default' => ''],
+            'company_ninea' => ['label' => 'NINEA', 'type' => 'text', 'default' => ''],
+            'publication_director' => ['label' => 'Directeur de la publication', 'type' => 'text', 'default' => ''],
+            'hosting_provider' => ['label' => 'Hébergeur du site (nom et adresse)', 'type' => 'textarea', 'default' => ''],
+            'contact_email' => ['label' => 'E-mail de contact', 'type' => 'text', 'default' => ''],
+            'contact_phone' => ['label' => 'Téléphone de contact', 'type' => 'text', 'default' => ''],
+            'contact_whatsapp' => ['label' => 'Numéro WhatsApp', 'type' => 'text', 'default' => ''],
             'social_linkedin' => ['label' => 'LinkedIn', 'type' => 'url', 'default' => ''],
             'social_instagram' => ['label' => 'Instagram', 'type' => 'url', 'default' => ''],
             'social_x' => ['label' => 'X (Twitter)', 'type' => 'url', 'default' => ''],
@@ -48,13 +67,13 @@ return [
             'seo_home_description' => [
                 'label' => 'Accueil — description',
                 'type' => 'textarea',
-                'default' => "Transférez, épargnez, payez et changez de devise depuis une seule application. IPCash, la néobanque pensée pour le Sénégal et l'UEMOA.",
+                'default' => "Transférez, épargnez et changez de devise depuis une seule application. IPCash est pensé pour le Sénégal et l'UEMOA.",
             ],
             'seo_features_title' => ['label' => 'Fonctionnalités — titre', 'type' => 'text', 'default' => 'Fonctionnalités'],
             'seo_features_description' => [
                 'label' => 'Fonctionnalités — description',
                 'type' => 'textarea',
-                'default' => 'Toutes les fonctionnalités IPCash en détail : transfert, mobile money, IPchange, carte virtuelle, épargne, factures, crédit, eSIM et assurance.',
+                'default' => 'Les fonctionnalités IPCash en détail : transfert, épargne et devises, et les services prévus avec nos futurs partenaires.',
             ],
             'seo_security_title' => ['label' => 'Sécurité — titre', 'type' => 'text', 'default' => 'Sécurité'],
             'seo_security_description' => [
@@ -83,7 +102,7 @@ return [
             'hero_screenshot' => [
                 'label' => "Capture d'écran du hero (accueil)",
                 'type' => 'image',
-                'default' => 'images/screenshots/dashboard.png',
+                'default' => 'images/screenshots/dashboard.webp',
             ],
             'security_background' => [
                 'label' => 'Fond de la section sécurité (accueil)',

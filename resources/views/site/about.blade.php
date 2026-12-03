@@ -10,12 +10,11 @@
             'lock' => '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
             'chat' => '<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.55L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5Z"/>',
         ];
-        $iconSvg = fn (string $key, int $size = 22) => '<svg width="'.$size.'" height="'.$size.'" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'.$icons[$key].'</svg>';
+        $iconSvg = fn (string $key, int $size = 22) => '<svg width="'.$size.'" height="'.$size.'" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$icons[$key].'</svg>';
     @endphp
 
     <section class="page-hero">
-        <div class="wrap reveal" style="position:relative;">
-            <span class="hero-quote-mark" aria-hidden="true">&ldquo;</span>
+        <div class="wrap reveal">
             <h1>{{ site_content('about', 'hero_title') }}</h1>
             <p class="lede">{{ site_content('about', 'hero_subtitle') }}</p>
         </div>
@@ -24,40 +23,21 @@
     <section class="tight">
         <div class="wrap">
             <div class="mission-block reveal">
-                <div class="mission-mark">"</div>
                 <p class="mission-lead">{{ site_content('about', 'mission_lead') }}</p>
                 <p class="mission-sub">{{ site_content('about', 'mission_sub') }}</p>
             </div>
         </div>
     </section>
 
-    <section class="alt">
+    <section class="field-green">
         <div class="wrap">
             <div class="section-head center reveal">
                 <h2>{{ site_content('about', 'values_heading') }}</h2>
             </div>
-            <div class="value-list">
-                <div class="value-row reveal">
-                    <div class="value-icon" style="background:var(--green);">{!! $iconSvg('mobile') !!}</div>
-                    <div class="value-text">
-                        <h3>Mobile-first, vraiment</h3>
-                        <p>Pensée pour un usage entièrement mobile dès le premier écran, pas une adaptation d'un service pensé pour le web.</p>
-                    </div>
-                </div>
-                <div class="value-row reveal">
-                    <div class="value-icon" style="background:var(--hero-end);">{!! $iconSvg('eye') !!}</div>
-                    <div class="value-text">
-                        <h3>Transparence par défaut</h3>
-                        <p>Frais, taux de change et statut de chaque opération sont toujours visibles avant confirmation.</p>
-                    </div>
-                </div>
-                <div class="value-row reveal">
-                    <div class="value-icon" style="background:var(--sun);">{!! $iconSvg('link') !!}</div>
-                    <div class="value-text">
-                        <h3>Interopérable</h3>
-                        <p>Compatible avec les opérateurs mobile money déjà utilisés au quotidien, plutôt que de créer un écosystème fermé.</p>
-                    </div>
-                </div>
+            <div class="text-list">
+                <div class="reveal"><h3>Mobile-first, vraiment</h3><p>Pensée pour un usage entièrement mobile dès le premier écran, pas une adaptation d'un service pensé pour le web.</p></div>
+                <div class="reveal"><h3>Transparence par défaut</h3><p>Frais, taux de change et statut de chaque opération sont toujours visibles avant confirmation.</p></div>
+                <div class="reveal"><h3>Interopérable</h3><p>Pensé pour fonctionner avec les opérateurs mobile money déjà utilisés au quotidien, plutôt que de créer un écosystème fermé.</p></div>
             </div>
         </div>
     </section>
@@ -68,13 +48,12 @@
                 <h2>{{ site_content('about', 'commitments_heading') }}</h2>
                 <p>{{ site_content('about', 'commitments_subheading') }}</p>
             </div>
-            <div class="bento" style="grid-template-columns:repeat(2,1fr);grid-auto-rows:auto;">
-                <div class="card reveal"><div class="icon" style="background:var(--green);">{!! $iconSvg('tag', 20) !!}</div><h3>Frais annoncés d'avance</h3><p>Aucun frais n'apparaît après coup : tout est affiché avant que vous confirmiez.</p></div>
-                <div class="card reveal"><div class="icon" style="background:var(--hero-end);">{!! $iconSvg('clock', 20) !!}</div><h3>Un statut honnête</h3><p>Une opération reste "en cours" tant qu'elle n'est pas confirmée — jamais annoncée en avance.</p></div>
-                <div class="card reveal"><div class="icon" style="background:var(--sun);">{!! $iconSvg('lock', 20) !!}</div><h3>Vos données protégées</h3><p>Chiffrement, aucune donnée sensible journalisée, contrôle total de vos sessions.</p></div>
-                <div class="card reveal"><div class="icon" style="background:var(--pink);">{!! $iconSvg('chat', 20) !!}</div><h3>Un support à l'écoute</h3><p>Une question, un souci — notre équipe vous répond directement.</p></div>
+            <div class="text-list two">
+                <div class="reveal"><h3>Frais annoncés d'avance</h3><p>Aucun frais n'apparaît après coup : tout est affiché avant que vous confirmiez.</p></div>
+                <div class="reveal"><h3>Un statut honnête</h3><p>Une opération reste « en cours » tant qu'elle n'est pas confirmée, jamais annoncée en avance.</p></div>
+                <div class="reveal"><h3>Vos données protégées</h3><p>Chiffrement, aucune donnée sensible journalisée, contrôle total de vos sessions.</p></div>
+                <div class="reveal"><h3>Un support à l'écoute</h3><p>Une question, un souci : notre équipe vous répond directement.</p></div>
             </div>
-            <style>@media (max-width: 640px) { .bento[style*="repeat(2"] { grid-template-columns: 1fr !important; } }</style>
         </div>
     </section>
 

@@ -20,7 +20,7 @@ return [
             'hero_subtitle' => [
                 'label' => 'Sous-titre du hero',
                 'type' => 'textarea',
-                'default' => 'Transférez, épargnez, payez vos factures et changez de devise — tout depuis une seule application, sans passer par une agence.',
+                'default' => 'Transférez, épargnez et changez de devise depuis une seule application, sans passer par une agence.',
             ],
             'features_heading' => [
                 'label' => 'Titre de la section fonctionnalités',
@@ -40,12 +40,12 @@ return [
             'security_heading' => [
                 'label' => 'Titre de la section sécurité',
                 'type' => 'text',
-                'default' => 'Votre sécurité, notre priorité',
+                'default' => 'Vous voyez qui est connecté, et vous coupez l\'accès.',
             ],
             'security_subheading' => [
                 'label' => 'Sous-titre de la section sécurité',
                 'type' => 'text',
-                'default' => 'Votre argent et vos données sont protégés à chaque étape.',
+                'default' => 'Chaque appareil connecté à votre compte apparaît dans l\'application. Un appareil que vous ne reconnaissez pas se déconnecte en un geste.',
             ],
             'faq_heading' => [
                 'label' => 'Titre de la FAQ',
@@ -55,7 +55,7 @@ return [
             'cta_heading' => [
                 'label' => 'Titre du bandeau final',
                 'type' => 'text',
-                'default' => 'Prêt à simplifier votre argent ?',
+                'default' => 'IPCash ouvre bientôt.',
             ],
             'cta_subheading' => [
                 'label' => 'Sous-titre du bandeau final',
@@ -91,7 +91,7 @@ return [
             'cta_heading' => [
                 'label' => 'Titre du bandeau final',
                 'type' => 'text',
-                'default' => 'Découvrez tout ça par vous-même',
+                'default' => 'IPCash ouvre bientôt.',
             ],
             'cta_subheading' => [
                 'label' => 'Sous-titre du bandeau final',
@@ -112,7 +112,7 @@ return [
             'hero_subtitle' => [
                 'label' => 'Sous-titre du hero',
                 'type' => 'textarea',
-                'default' => "Une néobanque se juge à la confiance qu'elle inspire. Voici, concrètement, comment votre argent et vos données sont protégés à chaque étape.",
+                'default' => "Un service financier se juge à la confiance qu'il inspire. Voici concrètement comment votre argent et vos données sont protégés à chaque étape.",
             ],
             'principles_heading' => [
                 'label' => 'Titre de la section "principes techniques"',
@@ -148,12 +148,12 @@ return [
             'mission_lead' => [
                 'label' => 'Citation de mission (grand texte)',
                 'type' => 'textarea',
-                'default' => "Remplacer plusieurs applications, agences et files d'attente par une seule — pour la zone UEMOA, en commençant par le Sénégal.",
+                'default' => "Remplacer plusieurs applications, agences et files d'attente par une seule, pour la zone UEMOA, en commençant par le Sénégal.",
             ],
             'mission_sub' => [
                 'label' => 'Texte de mission (paragraphe)',
                 'type' => 'textarea',
-                'default' => 'Nous croyons qu\'un service financier doit être aussi simple à utiliser qu\'à comprendre : pas de jargon, pas de frais cachés, et un statut clair sur chaque opération — en cours, confirmée ou échouée, jamais autre chose.',
+                'default' => 'Nous croyons qu\'un service financier doit être aussi simple à utiliser qu\'à comprendre : pas de jargon, pas de frais cachés, et un statut clair sur chaque opération : en cours, confirmée ou échouée, jamais autre chose.',
             ],
             'values_heading' => [
                 'label' => 'Titre de la section "3 principes"',
@@ -178,7 +178,7 @@ return [
             'cta_subheading' => [
                 'label' => 'Sous-titre du bandeau final',
                 'type' => 'text',
-                'default' => 'Une question, un partenariat, une remarque — écrivez-nous.',
+                'default' => 'Une question, un partenariat, une remarque : écrivez-nous.',
             ],
         ],
     ],
@@ -192,14 +192,14 @@ return [
                 'default' => 'Contactez-nous.',
             ],
             'panel_heading' => [
-                'label' => 'Titre du panneau "Autrement"',
+                'label' => 'Titre du panneau à côté du formulaire',
                 'type' => 'text',
-                'default' => 'Autrement',
+                'default' => 'Avant d\'écrire',
             ],
             'panel_subheading' => [
-                'label' => 'Texte du panneau "Autrement"',
+                'label' => 'Texte du panneau à côté du formulaire',
                 'type' => 'textarea',
-                'default' => 'Vous préférez ne pas passer par le formulaire ? Voici comment nous joindre.',
+                'default' => 'Comment nous traitons votre message.',
             ],
         ],
     ],

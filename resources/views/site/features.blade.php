@@ -11,137 +11,115 @@
             'signal' => '<path d="M4 18h.01M9 18v-4M14 18v-8M19 18V6"/>',
             'shield' => '<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3Z"/><path d="M9 12l2 2 4-4"/>',
         ];
-        $iconSvg = fn (string $key, int $size = 22) => '<svg width="'.$size.'" height="'.$size.'" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'.$icons[$key].'</svg>';
+        $iconSvg = fn (string $key, int $size = 22) => '<svg width="'.$size.'" height="'.$size.'" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$icons[$key].'</svg>';
+        $soon = '<span class="soon-tag">Bientôt</span>';
         $sections = [
             ['id' => 'transfert', 'label' => 'Transfert', 'icon' => 'swap', 'color' => 'var(--green)'],
-            ['id' => 'mobile-money', 'label' => 'Mobile money', 'icon' => 'phone', 'color' => 'var(--hero-end)'],
-            ['id' => 'ipchange', 'label' => 'IPchange', 'icon' => 'exchange', 'color' => 'var(--sun)'],
-            ['id' => 'carte', 'label' => 'Carte', 'icon' => 'card', 'color' => 'var(--pink)'],
+            ['id' => 'mobile-money', 'label' => 'Mobile money', 'icon' => 'phone', 'color' => 'var(--ink)'],
+            ['id' => 'ipchange', 'label' => 'IPchange', 'icon' => 'exchange', 'color' => 'var(--green-deep)'],
+            ['id' => 'carte', 'label' => 'Carte', 'icon' => 'card', 'color' => 'var(--ink)'],
             ['id' => 'epargne', 'label' => 'Épargne', 'icon' => 'wallet', 'color' => 'var(--green)'],
-            ['id' => 'factures', 'label' => 'Factures & QR', 'icon' => 'qr', 'color' => 'var(--hero-end)'],
-            ['id' => 'credit-esim', 'label' => 'Crédit & eSIM', 'icon' => 'signal', 'color' => 'var(--sun)'],
-            ['id' => 'assurance', 'label' => 'Assurance', 'icon' => 'shield', 'color' => 'var(--pink)'],
+            ['id' => 'factures', 'label' => 'Factures & QR', 'icon' => 'qr', 'color' => 'var(--ink)'],
+            ['id' => 'credit-esim', 'label' => 'Crédit & eSIM', 'icon' => 'signal', 'color' => 'var(--green-deep)'],
+            ['id' => 'assurance', 'label' => 'Assurance', 'icon' => 'shield', 'color' => 'var(--ink)'],
         ];
     @endphp
 
-    <section class="page-hero" style="padding-bottom:32px;">
+    <section class="page-hero">
         <div class="wrap reveal">
-            <div class="hero-icon-stack" aria-hidden="true">
-                @foreach (array_slice($sections, 0, 5) as $s)
-                    <span style="background:{{ $s['color'] }};">{!! $iconSvg($s['icon'], 17) !!}</span>
-                @endforeach
-            </div>
             <h1>{{ site_content('features', 'hero_title') }}</h1>
             <p class="lede">{{ site_content('features', 'hero_subtitle') }}</p>
         </div>
     </section>
 
-    <div class="wrap reveal" style="margin-top:48px;">
-        <div class="marquee-wrap">
-            <div class="marquee-track">
-                @for ($i = 0; $i < 2; $i++)
-                    <nav class="marquee-group" @if ($i === 1) aria-hidden="true" @endif>
-                        @foreach ($sections as $s)
-                            <a href="#{{ $s['id'] }}">
-                                <span class="feature-nav-icon" style="background:{{ $s['color'] }};">{!! $iconSvg($s['icon'], 16) !!}</span>
-                                {{ $s['label'] }}
-                            </a>
-                        @endforeach
-                    </nav>
-                @endfor
-            </div>
-        </div>
+    <div class="wrap reveal">
+        <nav class="feature-nav" aria-label="Aller à une fonctionnalité">
+            @foreach ($sections as $s)
+                <a href="#{{ $s['id'] }}">
+                    <span class="feature-nav-icon" style="background:{{ $s['color'] }};">{!! $iconSvg($s['icon'], 16) !!}</span>
+                    {{ $s['label'] }}
+                </a>
+            @endforeach
+        </nav>
     </div>
 
-    <section class="tight">
+    <section>
         <div class="wrap">
 
             <div class="deep-dive" id="transfert">
                 <div class="reveal">
-                    <span class="feature-tag" style="background:rgba(0,160,91,.12);color:var(--green-deep);">Transfert</span>
-                    <h3>Envoyez de l'argent en quelques secondes</h3>
+                    <h2>Envoyez de l'argent en quelques secondes</h2>
                     <p class="desc">Choisissez un contact IPCash ou saisissez un numéro de téléphone : l'argent arrive instantanément, confirmé par votre code PIN ou votre empreinte.</p>
                     <ul class="check-list">
-                        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E9FBF4"/><path d="M8 12l2.5 2.5L16 9" stroke="#05613A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Aucun frais entre comptes IPCash</li>
+                        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E9FBF4"/><path d="M8 12l2.5 2.5L16 9" stroke="#05613A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Frais et total affichés avant de confirmer</li>
                         <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E9FBF4"/><path d="M8 12l2.5 2.5L16 9" stroke="#05613A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Historique complet et reçu partageable</li>
                         <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E9FBF4"/><path d="M8 12l2.5 2.5L16 9" stroke="#05613A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Confirmation par PIN ou biométrie</li>
                     </ul>
                 </div>
-                <div class="deep-visual grad-1 reveal-scale"><span class="big-icon-badge" style="background:var(--green);">{!! $iconSvg('swap', 44) !!}</span></div>
+                <div class="deep-visual tile-green reveal-scale">
+                    @include('partials.site-ui.receipt', ['title' => 'Transfert à Awa Diop', 'amount' => '15 000 F', 'rows' => ['Destinataire' => 'Awa Diop', 'Frais' => '150 F', 'Total débité' => '15 150 F'], 'steps' => ['10:21:04', '10:21:05']])
+                </div>
             </div>
 
             <div class="deep-dive reverse" id="mobile-money">
                 <div class="reveal">
-                    <span class="feature-tag" style="background:rgba(58,76,242,.1);color:var(--hero-end);">Mobile Money</span>
-                    <h3>Dépôts et retraits Orange Money &amp; Wave</h3>
-                    <p class="desc">Rechargez votre solde IPCash depuis votre compte Orange Money ou Wave, ou retirez vers l'un de ces opérateurs — sans passer par un point de vente.</p>
+                    <h2>Dépôts et retraits Orange Money &amp; Wave {!! $soon !!}</h2>
+                    <p class="desc">Rechargez votre solde IPCash depuis votre compte Orange Money ou Wave, ou retirez vers l'un de ces opérateurs, sans passer par un point de vente. Prévu à l'ouverture, selon les accords en cours avec les opérateurs.</p>
                     <ul class="check-list">
-                        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#EAF0FF"/><path d="M8 12l2.5 2.5L16 9" stroke="#1E3A9E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Confirmation directe depuis votre app mobile money</li>
-                        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#EAF0FF"/><path d="M8 12l2.5 2.5L16 9" stroke="#1E3A9E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Suivi en temps réel du statut</li>
-                        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#EAF0FF"/><path d="M8 12l2.5 2.5L16 9" stroke="#1E3A9E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Frais annoncés avant confirmation</li>
+                        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E9FBF4"/><path d="M8 12l2.5 2.5L16 9" stroke="#05613A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Confirmation directe depuis votre app mobile money</li>
+                        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E9FBF4"/><path d="M8 12l2.5 2.5L16 9" stroke="#05613A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Suivi en temps réel du statut</li>
+                        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E9FBF4"/><path d="M8 12l2.5 2.5L16 9" stroke="#05613A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Dépôts sans frais, frais de retrait annoncés avant confirmation</li>
                     </ul>
                 </div>
-                <div class="deep-visual grad-3 reveal-scale"><span class="big-icon-badge" style="background:var(--hero-end);">{!! $iconSvg('phone', 44) !!}</span></div>
+                <div class="deep-visual tile-ink reveal-scale">
+                    @include('partials.site-ui.receipt', ['title' => 'Dépôt depuis Orange Money', 'amount' => '30 000 F', 'rows' => ['Débité d\'Orange Money' => '30 000 F', 'Frais' => '0 F', 'Crédité sur IPCash' => '30 000 F'], 'steps' => ['09:02:11', '09:02:30']])
+                </div>
             </div>
 
             <div class="deep-dive" id="ipchange">
                 <div class="reveal">
-                    <span class="feature-tag" style="background:rgba(255,182,72,.18);color:#8A5A00;">IPchange</span>
-                    <h3>Vos devises, sous contrôle</h3>
-                    <p class="desc">Ouvrez des sous-comptes en devises étrangères, convertissez à tout moment au meilleur taux et envoyez directement en devise à l'international.</p>
+                    <h2>Vos devises, sous contrôle</h2>
+                    <p class="desc">Ouvrez des sous-comptes en devises étrangères et convertissez à tout moment, au taux affiché avant chaque conversion. L'envoi en devise à l'international ouvrira dans le cadre réglementaire des changes.</p>
                     <ul class="check-list">
                         <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E9FBF4"/><path d="M8 12l2.5 2.5L16 9" stroke="#05613A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Taux transparent, affiché avant conversion</li>
                         <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E9FBF4"/><path d="M8 12l2.5 2.5L16 9" stroke="#05613A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Plusieurs devises détenues simultanément</li>
-                        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E9FBF4"/><path d="M8 12l2.5 2.5L16 9" stroke="#05613A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Conversion instantanée, 24h/24</li>
+                        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E9FBF4"/><path d="M8 12l2.5 2.5L16 9" stroke="#05613A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Conversion immédiate, à toute heure</li>
                     </ul>
                 </div>
-                <div class="deep-visual grad-1 reveal-scale"><span class="big-icon-badge" style="background:var(--sun);">{!! $iconSvg('exchange', 44) !!}</span></div>
+                <div class="deep-visual tile-sun reveal-scale">
+                    @include('partials.site-ui.fx-card')
+                </div>
             </div>
 
         </div>
     </section>
 
-    <section class="alt tight">
+    <section class="alt">
         <div class="wrap">
             <div class="section-head center reveal">
                 <h2>{{ site_content('features', 'secondary_heading') }}</h2>
                 <p>{{ site_content('features', 'secondary_subheading') }}</p>
             </div>
-            <div class="compact-grid">
-                <div class="compact-card reveal" id="carte">
-                    <div class="icon" style="background:var(--pink);">{!! $iconSvg('card', 20) !!}</div>
-                    <div>
-                        <h3>Carte virtuelle</h3>
-                        <p>Carte prépayée instantanée pour payer en ligne, sans exposer vos vraies coordonnées bancaires.</p>
-                    </div>
+            <div class="text-list">
+                <div class="reveal" id="carte">
+                    <h3>Carte virtuelle {!! $soon !!}</h3>
+                    <p>Carte prépayée pour payer en ligne, sans exposer vos vraies coordonnées bancaires.</p>
                 </div>
-                <div class="compact-card reveal" id="epargne">
-                    <div class="icon" style="background:var(--green);">{!! $iconSvg('wallet', 20) !!}</div>
-                    <div>
-                        <h3>Poches d'épargne</h3>
-                        <p>Mettez de côté pour vos projets, séparément de votre solde principal.</p>
-                    </div>
+                <div class="reveal" id="epargne">
+                    <h3>Poches d'épargne</h3>
+                    <p>Mettez de côté pour vos projets, séparément de votre solde principal.</p>
                 </div>
-                <div class="compact-card reveal" id="factures">
-                    <div class="icon" style="background:var(--hero-end);">{!! $iconSvg('qr', 20) !!}</div>
-                    <div>
-                        <h3>Factures &amp; QR</h3>
-                        <p>Eau, électricité, Canal+ et paiements marchands par simple scan.</p>
-                    </div>
+                <div class="reveal" id="factures">
+                    <h3>Factures &amp; QR {!! $soon !!}</h3>
+                    <p>Eau, électricité, télévision et paiements marchands par simple scan.</p>
                 </div>
-                <div class="compact-card reveal" id="credit-esim">
-                    <div class="icon" style="background:var(--sun);">{!! $iconSvg('signal', 20) !!}</div>
-                    <div>
-                        <h3>Crédit &amp; eSIM</h3>
-                        <p>Recharge de forfait ou eSIM voyage, activés en quelques secondes.</p>
-                    </div>
+                <div class="reveal" id="credit-esim">
+                    <h3>Crédit &amp; eSIM {!! $soon !!}</h3>
+                    <p>Recharge de forfait ou eSIM voyage, activés en quelques secondes.</p>
                 </div>
-                <div class="compact-card reveal" id="assurance">
-                    <div class="icon" style="background:var(--pink);">{!! $iconSvg('shield', 20) !!}</div>
-                    <div>
-                        <h3>Assurance</h3>
-                        <p>Souscrivez une assurance auto directement depuis votre solde.</p>
-                    </div>
+                <div class="reveal" id="assurance">
+                    <h3>Assurance {!! $soon !!}</h3>
+                    <p>Souscrivez une assurance auto ou moto depuis votre solde.</p>
                 </div>
             </div>
         </div>
@@ -153,7 +131,7 @@
                 <h2>{{ site_content('features', 'cta_heading') }}</h2>
                 <p>{{ site_content('features', 'cta_subheading') }}</p>
                 <div class="cta-row">
-                    <a href="{{ route('site.home') }}#telecharger" class="btn btn-primary">Télécharger l'app</a>
+                    <a href="{{ route('site.home') }}#telecharger" class="btn btn-primary">Voir la disponibilité</a>
                     <a href="{{ route('site.security') }}" class="btn btn-ghost">Voir la sécurité</a>
                 </div>
             </div>

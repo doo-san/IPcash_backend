@@ -75,7 +75,7 @@ class AdminSiteSettingsTest extends TestCase
             ->set('data.seo_home_title', 'Bienvenue')
             ->call('save');
 
-        $this->get('/')->assertSee('Bienvenue — La super-app financière', false);
+        $this->get('/')->assertSee('<title>Bienvenue · IPCash</title>', false);
     }
 
     public function test_without_any_override_the_defaults_are_used(): void

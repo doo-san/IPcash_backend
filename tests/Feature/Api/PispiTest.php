@@ -133,6 +133,8 @@ class PispiTest extends TestCase
 
         $transaction = Transaction::sole();
         $this->assertSame('pispiTransferOut', $transaction->type->value);
+        $this->assertSame('CAISSE1', $transaction->pispi_tx_id);
+        $this->assertNull($transaction->pispi_end_to_end_id);
         $this->assertSame('failed', $transaction->status->value);
         $this->assertSame(50000, Account::sole()->balance_xof);
     }

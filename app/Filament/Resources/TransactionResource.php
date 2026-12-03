@@ -50,7 +50,7 @@ class TransactionResource extends Resource
 
     public static function getGloballySearchableAttributes(): array
     {
-        return ['reference', 'provider_reference'];
+        return ['reference', 'provider_reference', 'pispi_end_to_end_id', 'pispi_tx_id'];
     }
 
     public static function getGlobalSearchResultTitle(Model $record): string
@@ -90,7 +90,8 @@ class TransactionResource extends Resource
                     ->sortable(),
                 Tables\Columns\TextColumn::make('reference')
                     ->label('Référence')
-                    ->searchable()
+                    ->description(fn (Transaction $record) => $record->pispi_end_to_end_id)
+                    ->searchable(['reference', 'provider_reference', 'pispi_end_to_end_id', 'pispi_tx_id'])
                     ->copyable(),
                 Tables\Columns\TextColumn::make('created_at')
                     ->label('Date')
@@ -139,7 +140,9 @@ class TransactionResource extends Resource
                     TextEntry::make('provider_reference')
                         ->label('Référence opérateur')
                         ->copyable()
-                        ->placeholder('Aucune (opération interne à IPCash)'),
+                        ->placeholder(fn (Transaction $record) => $record->type->isPispi()
+                            ? '—'
+                            : 'Aucune (opération interne à IPCash)'),
                     TextEntry::make('created_at')->label('Créée le')->dateTime('d/m/Y H:i:s'),
                     TextEntry::make('updated_at')->label('Dernier changement')->dateTime('d/m/Y H:i:s'),
                     TextEntry::make('failure_reason')
@@ -188,6 +191,21 @@ class TransactionResource extends Resource
                     || filled($record->counterparty_phone_number)
                     || filled($record->note)
                     || static::findCounterpart($record) !== null),
+            Section::make('PI-SPI')
+                ->columns(2)
+                ->schema([
+                    TextEntry::make('pispi_end_to_end_id')
+                        ->label('Identifiant de bout en bout (end2endId)')
+                        ->copyable()
+                        ->placeholder('Aucun : l\'opération n\'est pas partie chez un participant'),
+                    TextEntry::make('pispi_tx_id')
+                        ->label('Identifiant du QR Code (txId)')
+                        ->copyable()
+                        ->placeholder('—'),
+                    TextEntry::make('counterparty_participant_name')->label('Établissement')->placeholder('—'),
+                    TextEntry::make('counterparty_country_code')->label('Pays')->placeholder('—'),
+                ])
+                ->visible(fn (Transaction $record) => $record->type->isPispi()),
             Section::make('Sous-compte concerné')
                 ->columns(3)
                 ->schema([
@@ -281,8 +299,12 @@ class TransactionResource extends Resource
             ->label('Inverser')
             ->icon('heroicon-o-arrow-uturn-left')
             ->color('danger')
+            // Un transfert PI-SPI confirmé est irrévocable : les fonds sont chez
+            // l'autre participant. L'inverser ici recréditerait un argent déjà
+            // parti ; seul un retour de fonds le corrige.
             ->visible(fn (Transaction $record) => auth()->user()->isSuperAdmin()
-                && $record->status === TransactionStatus::Completed)
+                && $record->status === TransactionStatus::Completed
+                && ! $record->type->isPispi())
             ->form([
                 Forms\Components\Textarea::make('reason')
                     ->label('Motif (obligatoire)')

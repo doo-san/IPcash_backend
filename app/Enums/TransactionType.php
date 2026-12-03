@@ -30,6 +30,17 @@ enum TransactionType: string implements HasLabel
     case PispiReturnOut = 'pispiReturnOut';
     case PispiReturnIn = 'pispiReturnIn';
 
+    /** @return array<int, self> */
+    public static function pispi(): array
+    {
+        return [self::PispiTransferOut, self::PispiTransferIn, self::PispiReturnOut, self::PispiReturnIn];
+    }
+
+    public function isPispi(): bool
+    {
+        return in_array($this, self::pispi(), true);
+    }
+
     // Libellé français affiché dans le back-office (badges, filtres,
     // listes) — jamais la valeur technique brute.
     public function getLabel(): string

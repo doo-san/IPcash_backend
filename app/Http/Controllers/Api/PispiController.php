@@ -81,7 +81,7 @@ class PispiController extends Controller
             -(int) $data['amountXof'],
             $request->header('Idempotency-Key'),
             'PISPI',
-            ['note' => $data['reference'] ?? null],
+            ['pispi_tx_id' => $data['reference'] ?? null],
         );
 
         return $this->integrationPending();

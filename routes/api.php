@@ -194,6 +194,10 @@ Route::middleware(['auth:sanctum', 'account.notBlocked', 'maintenance'])->group(
         Route::delete('alias', [PispiController::class, 'deleteAlias']);
         Route::get('participants', [PispiController::class, 'participants']);
         Route::post('recipients/resolve', [PispiController::class, 'resolveRecipient']);
+        // Recherche groupée des contacts joignables : limitée pour qu'elle ne
+        // serve pas à sonder l'annuaire PI-SPI numéro par numéro.
+        Route::post('contacts/lookup', [PispiController::class, 'lookupContacts'])
+            ->middleware('throttle:pispi-contacts');
         Route::post('transfers/quote', [PispiController::class, 'quote']);
         Route::post('transfers', [PispiController::class, 'send'])->middleware('idempotency');
 

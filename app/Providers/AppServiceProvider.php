@@ -60,6 +60,11 @@ class AppServiceProvider extends ServiceProvider
         // Chaque message déclenche un appel Anthropic facturé.
         RateLimiter::for('support-chat', fn (Request $request) => Limit::perMinute(10)
             ->by(self::clientKey($request)));
+
+        // Recherche des contacts PI-SPI : empêche de sonder l'annuaire en
+        // envoyant des listes de numéros les unes après les autres.
+        RateLimiter::for('pispi-contacts', fn (Request $request) => Limit::perMinute(6)
+            ->by(self::clientKey($request)));
     }
 
     private static function clientKey(Request $request): string

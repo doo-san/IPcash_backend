@@ -64,6 +64,19 @@ class PispiController extends Controller
         return $this->integrationPending();
     }
 
+    // Contacts du client qui ont un alias PI-SPI. Les numéros reçus ne sont
+    // ni enregistrés ni journalisés : seule la réponse (numéro et
+    // établissement, jamais le nom du titulaire) sort de cette méthode.
+    public function lookupContacts(Request $request): JsonResponse
+    {
+        $request->validate([
+            'phoneNumbers' => ['required', 'array', 'min:1', 'max:500'],
+            'phoneNumbers.*' => ['string', 'regex:/^\+[1-9]\d{6,14}$/'],
+        ]);
+
+        return $this->integrationPending();
+    }
+
     public function quote(Request $request): JsonResponse
     {
         $request->validate($this->transferRules());

@@ -133,6 +133,41 @@ class PispiTest extends TestCase
             ->assertStatus(400)->assertJson(['code' => 'INTEGRATION_PENDING']);
     }
 
+    public function test_contact_lookup_is_closed_by_default_validated_then_pending(): void
+    {
+        $headers = $this->headers();
+        $body = ['phoneNumbers' => ['+221770000001', '+2250700000002']];
+        $this->postJson('/api/pispi/contacts/lookup', $body, $headers)
+            ->assertForbidden()->assertJson(['code' => 'FEATURE_DISABLED']);
+
+        $this->open();
+        // Six recherches par minute, refus compris : quatre cas invalides
+        // plus la demande fermée et la demande valide.
+        foreach ([
+            ['phoneNumbers' => []],
+            ['phoneNumbers' => ['770000001']],
+            ['phoneNumbers' => ['+221 77 000 00 01']],
+            ['phoneNumbers' => array_fill(0, 501, '+221770000001')],
+        ] as $invalid) {
+            $this->postJson('/api/pispi/contacts/lookup', $invalid, $headers)->assertUnprocessable();
+        }
+
+        $this->postJson('/api/pispi/contacts/lookup', $body, $headers)
+            ->assertStatus(400)->assertJson(['code' => 'INTEGRATION_PENDING']);
+    }
+
+    public function test_contact_lookup_is_rate_limited(): void
+    {
+        $this->open();
+        $headers = $this->headers();
+        $body = ['phoneNumbers' => ['+221770000001']];
+        foreach (range(1, 6) as $attempt) {
+            $this->postJson('/api/pispi/contacts/lookup', $body, $headers)->assertStatus(400);
+        }
+
+        $this->postJson('/api/pispi/contacts/lookup', $body, $headers)->assertStatus(429);
+    }
+
     public function test_sending_checks_the_pin_then_debits_nothing_and_leaves_one_failed_trace(): void
     {
         $this->open();

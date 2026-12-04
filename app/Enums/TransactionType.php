@@ -29,6 +29,7 @@ enum TransactionType: string implements HasLabel
     case PispiTransferIn = 'pispiTransferIn';
     case PispiReturnOut = 'pispiReturnOut';
     case PispiReturnIn = 'pispiReturnIn';
+    case TransportTicket = 'transportTicket';
 
     /** @return array<int, self> */
     public static function pispi(): array
@@ -68,6 +69,7 @@ enum TransactionType: string implements HasLabel
             self::PispiTransferIn => 'Transfert PI-SPI reçu',
             self::PispiReturnOut => 'Fonds rendus par PI-SPI',
             self::PispiReturnIn => 'Fonds retournés par PI-SPI',
+            self::TransportTicket => 'Billet de transport',
         };
     }
 }

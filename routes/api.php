@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\ProviderController;
 use App\Http\Controllers\Api\SupportController;
 use App\Http\Controllers\Api\TransactionController;
 use App\Http\Controllers\Api\TransferController;
+use App\Http\Controllers\Api\TransportController;
 use App\Http\Controllers\Api\WaveWebhookController;
 use Illuminate\Support\Facades\Route;
 
@@ -168,6 +169,15 @@ Route::middleware(['auth:sanctum', 'account.notBlocked', 'maintenance'])->group(
         Route::get('/', [InsuranceController::class, 'policies']);
         Route::get('{id}', [InsuranceController::class, 'show'])->whereUuid('id');
         Route::get('{id}/attestation', [InsuranceController::class, 'attestation'])->whereUuid('id');
+    });
+
+    // Billets SunuBRT et TER : catalogue saisi dans le back-office, achat en
+    // attente tant qu'aucun opérateur n'est connecté.
+    Route::prefix('transport')->middleware('feature:transport')->group(function () {
+        Route::get('lines', [TransportController::class, 'lines']);
+        Route::post('quote', [TransportController::class, 'quote']);
+        Route::post('purchase', [TransportController::class, 'purchase'])->middleware(['kyc.verified', 'idempotency']);
+        Route::get('tickets', [TransportController::class, 'tickets']);
     });
 
     Route::prefix('esim')->middleware('feature:esim')->group(function () {

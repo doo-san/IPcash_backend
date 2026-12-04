@@ -15,6 +15,8 @@ enum FeeScope: string implements HasLabel
     case ForeignExchange = 'foreignExchange';
     // Achat d'assurance auto/moto.
     case Insurance = 'insurance';
+    // Billets SunuBRT et TER.
+    case Transport = 'transport';
 
     // Libellé lisible pour l'admin (FeeRuleResource).
     public function label(): string
@@ -27,6 +29,7 @@ enum FeeScope: string implements HasLabel
             self::CardTopUp => 'Recharge de carte',
             self::ForeignExchange => 'IPchange (conversion devise)',
             self::Insurance => 'Assurance',
+            self::Transport => 'Billets de transport',
         };
     }
 

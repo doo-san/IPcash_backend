@@ -130,6 +130,8 @@ return [
             'feature_card_enabled' => ['label' => 'Carte prépayée', 'type' => 'toggle', 'default' => true],
             'feature_pockets_enabled' => ['label' => "Poches d'épargne", 'type' => 'toggle', 'default' => true],
             // Fermé par défaut : aucun participant PI-SPI n'est connecté.
+            // Fermé par défaut : aucun opérateur de transport n'est connecté.
+            'feature_transport_enabled' => ['label' => 'Billets SunuBRT et TER (aucun opérateur connecté)', 'type' => 'toggle', 'default' => false],
             'feature_pispi_enabled' => ['label' => 'PI-SPI (aucun participant connecté)', 'type' => 'toggle', 'default' => false],
             // Pas un service : le droit d'afficher les logos PI-SPI dans l'app.
             // À n'ouvrir qu'avec l'autorisation écrite de la BCEAO.

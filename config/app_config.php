@@ -131,6 +131,9 @@ return [
             'feature_pockets_enabled' => ['label' => "Poches d'épargne", 'type' => 'toggle', 'default' => true],
             // Fermé par défaut : aucun participant PI-SPI n'est connecté.
             'feature_pispi_enabled' => ['label' => 'PI-SPI (aucun participant connecté)', 'type' => 'toggle', 'default' => false],
+            // Pas un service : le droit d'afficher les logos PI-SPI dans l'app.
+            // À n'ouvrir qu'avec l'autorisation écrite de la BCEAO.
+            'feature_pispiLogo_enabled' => ['label' => 'Logos PI-SPI (autorisation écrite de la BCEAO requise)', 'type' => 'toggle', 'default' => false],
         ],
     ],
 

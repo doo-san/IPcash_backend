@@ -56,6 +56,17 @@ class AppConfigTest extends TestCase
             ]);
     }
 
+    public function test_pispi_logos_stay_hidden_until_the_admin_opens_them(): void
+    {
+        $this->getJson('/api/config')->assertOk()
+            ->assertJsonPath('features.pispi', false)
+            ->assertJsonPath('features.pispiLogo', false);
+
+        $this->set('feature_pispiLogo_enabled', '1');
+
+        $this->getJson('/api/config')->assertOk()->assertJsonPath('features.pispiLogo', true);
+    }
+
     public function test_config_reflects_admin_values(): void
     {
         $this->set('support_phone_number', '+221771234567');

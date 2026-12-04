@@ -39,18 +39,26 @@ class PispiController extends Controller
         return $this->integrationPending();
     }
 
+    public function deleteAlias(): JsonResponse
+    {
+        return $this->integrationPending();
+    }
+
     public function participants(): JsonResponse
     {
         return $this->integrationPending();
     }
 
-    // Par alias, ou par établissement et numéro de compte : jamais les deux.
+    // Par alias, ou par établissement et numéro de compte (IBAN pour une
+    // banque, autre numéro pour une microfinance ou un portefeuille) : jamais
+    // les deux.
     public function resolveRecipient(Request $request): JsonResponse
     {
         $request->validate([
             'alias' => ['required_without:accountNumber', 'prohibits:participantId,accountNumber', 'string', 'max:36'],
             'participantId' => ['required_with:accountNumber', 'string', 'max:64'],
             'accountNumber' => ['required_with:participantId', 'string', 'max:34'],
+            'accountType' => ['nullable', 'prohibits:alias', Rule::in(['iban', 'other'])],
         ]);
 
         return $this->integrationPending();

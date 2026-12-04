@@ -191,6 +191,7 @@ Route::middleware(['auth:sanctum', 'account.notBlocked', 'maintenance'])->group(
     Route::prefix('pispi')->middleware(['feature:pispi', 'kyc.verified'])->group(function () {
         Route::get('alias', [PispiController::class, 'alias']);
         Route::post('alias', [PispiController::class, 'createAlias']);
+        Route::delete('alias', [PispiController::class, 'deleteAlias']);
         Route::get('participants', [PispiController::class, 'participants']);
         Route::post('recipients/resolve', [PispiController::class, 'resolveRecipient']);
         Route::post('transfers/quote', [PispiController::class, 'quote']);

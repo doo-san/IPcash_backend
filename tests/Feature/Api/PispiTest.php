@@ -109,9 +109,28 @@ class PispiTest extends TestCase
             ['participantId' => 'p1'],
             ['accountNumber' => '1001'],
             ['alias' => '+221770000001', 'participantId' => 'p1', 'accountNumber' => '1001'],
+            ['alias' => '+221770000001', 'accountType' => 'other'],
+            ['participantId' => 'p1', 'accountNumber' => '1001', 'accountType' => 'rib'],
         ] as $destination) {
             $this->postJson('/api/pispi/recipients/resolve', $destination, $headers)->assertStatus(422);
         }
+
+        foreach (['iban', 'other'] as $accountType) {
+            $this->postJson('/api/pispi/recipients/resolve', [
+                'participantId' => 'p1', 'accountNumber' => 'SN81T00010000100000000000400', 'accountType' => $accountType,
+            ], $headers)->assertStatus(400)->assertJson(['code' => 'INTEGRATION_PENDING']);
+        }
+    }
+
+    public function test_deleting_the_alias_is_closed_by_default_then_pending(): void
+    {
+        $headers = $this->headers();
+        $this->deleteJson('/api/pispi/alias', [], $headers)
+            ->assertForbidden()->assertJson(['code' => 'FEATURE_DISABLED']);
+
+        $this->open();
+        $this->deleteJson('/api/pispi/alias', [], $headers)
+            ->assertStatus(400)->assertJson(['code' => 'INTEGRATION_PENDING']);
     }
 
     public function test_sending_checks_the_pin_then_debits_nothing_and_leaves_one_failed_trace(): void
